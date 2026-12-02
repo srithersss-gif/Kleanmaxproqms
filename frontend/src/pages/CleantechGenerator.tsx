@@ -226,76 +226,30 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
   const [quotationNo, setQuotationNo] = useState<string>('CTS/0001');
   const [quotationDate, setQuotationDate] = useState<string>(formatToIndianDate());
 
-  // 3. "To :" Client Address Details (Editable, matching PDF)
-  const [customerName, setCustomerName] = useState<string>('UNIQUE SOLUTIONS');
-  const [addressLine1, setAddressLine1] = useState<string>('Guindy Industrial Estate');
-  const [addressLine2, setAddressLine2] = useState<string>('Chennai - 600032, Tamil Nadu');
-  const [contactPerson, setContactPerson] = useState<string>('Service Operations Head');
-  const [phone, setPhone] = useState<string>('+91 98400 98765');
-  const [email, setEmail] = useState<string>('operations@uniquesolutions.in');
-  const [gstin, setGstin] = useState<string>('33AABCU1234F1Z9');
+  // 3. "To :" Client Address Details (Blank by default on new quotation)
+  const [customerName, setCustomerName] = useState<string>('');
+  const [addressLine1, setAddressLine1] = useState<string>('');
+  const [addressLine2, setAddressLine2] = useState<string>('');
+  const [contactPerson, setContactPerson] = useState<string>('');
+  const [phone, setPhone] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [gstin, setGstin] = useState<string>('');
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
 
   // 4. Content Blocks
   const [whyChooseUs, setWhyChooseUs] = useState<string[]>(DEFAULT_WHY_CHOOSE_US);
   const [terms, setTerms] = useState<string[]>(DEFAULT_TERMS);
 
-  // 5. Items Table (Matching authentic PDF table: VACUUM CLEANER 30LTRS PARTS + Spares)
+  // 5. Items Table (Start with 1 editable item; user can add more as needed)
   const [items, setItems] = useState<CleantechItem[]>([
     {
-      id: 'hdr_1',
-      is_header: true,
-      item_name: 'VACUUM CLEANER 30LTRS PARTS',
-      description: 'Section Header',
-      qty: 0,
-      uom: '',
+      id: 'item_1',
+      item_name: '',
+      description: '',
+      qty: 1,
+      uom: 'NOS',
       rate: 0,
       total: 0,
-    },
-    {
-      id: 'item_1',
-      item_name: 'HOSE',
-      description: 'Vacuum cleaner 30L suction hose',
-      qty: 1,
-      uom: 'NOS',
-      rate: 1400.0,
-      total: 1400.0,
-    },
-    {
-      id: 'item_2',
-      item_name: 'FITER BAG',
-      description: 'Dust collector filter bag',
-      qty: 1,
-      uom: 'NOS',
-      rate: 1100.0,
-      total: 1100.0,
-    },
-    {
-      id: 'item_3',
-      item_name: 'STEEL PIPE',
-      description: 'Extension wand chrome steel pipe',
-      qty: 1,
-      uom: 'NOS',
-      rate: 1870.0,
-      total: 1870.0,
-    },
-    {
-      id: 'item_4',
-      item_name: 'WET TOOL',
-      description: 'Floor squeegee wet nozzle tool',
-      qty: 1,
-      uom: 'NOS',
-      rate: 1400.0,
-      total: 1400.0,
-    },
-    {
-      id: 'item_5',
-      item_name: 'DRY TOOL',
-      description: 'Floor brush dry nozzle tool',
-      qty: 1,
-      uom: 'NOS',
-      rate: 1490.0,
-      total: 1490.0,
     },
   ]);
 
@@ -458,7 +412,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
             // Restore from snapshot_json if available
             let snap: any = q.snapshot_json;
             if (typeof snap === 'string') {
-              try { snap = JSON.parse(snap); } catch (e) {}
+              try { snap = JSON.parse(snap); } catch (e) { }
             }
 
             if (snap && typeof snap === 'object') {
@@ -578,9 +532,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
         } catch (e) {
           console.warn('Fallback quotation number:', e);
         }
-        if (custs.length > 0) {
-          setSelectedCustomerId(custs[0].id);
-        }
+        // Leave customer selection blank for new quotation so user fills or quick-picks manually
       }
     } catch (err) {
       console.error('Failed to load initial Cleantech data:', err);
@@ -790,12 +742,16 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
       alert('Please add at least one spare or service item before saving.');
       return null;
     }
+    if (validItems.some((it) => !it.item_name.trim())) {
+      alert('Please enter an item name (or select a product from the catalogue) before saving.');
+      return null;
+    }
 
     setSaving(true);
     setToastMsg(null);
     try {
-      // Find or create customer matching exact customerName
-      const trimmedName = customerName.trim() || 'UNIQUE SOLUTIONS';
+      // Find or create customer matching exact customerName (fallback to address or Direct Client if left blank)
+      const trimmedName = customerName.trim() || addressLine1.trim() || 'Direct Client';
       const matchedCust = customerList.find(
         c => c.company_name.toLowerCase().trim() === trimmedName.toLowerCase()
       );
@@ -803,16 +759,16 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
       if (!targetCustId) {
         const newCust = await api.customers.create({
           company_name: trimmedName,
-          billing_address_line1: addressLine1 || 'Guindy Industrial Estate',
-          billing_address_line2: addressLine2 || undefined,
-          contact_person: contactPerson || 'Service Operations Head',
-          phone: phone || '+91 98400 98765',
-          email: email || undefined,
-          gstin: gstin || undefined,
-          billing_city: 'Chennai',
+          billing_address_line1: addressLine1.trim() || '-',
+          billing_address_line2: addressLine2.trim() || undefined,
+          contact_person: contactPerson.trim() || undefined,
+          phone: phone.trim() || '',
+          email: email.trim() || undefined,
+          gstin: gstin.trim() || undefined,
+          billing_city: addressLine2.trim() || '',
           billing_state: 'Tamil Nadu',
           billing_state_code: '33',
-          billing_pincode: '600032',
+          billing_pincode: '',
           is_active: true,
         });
         targetCustId = newCust.id;
@@ -1139,7 +1095,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
 
       {/* Main Quotation Document Sheet (A4 Letterhead Flush Width) */}
       <div className="bg-white border-2 border-slate-300 rounded-3xl shadow-xl overflow-hidden text-slate-800">
-        
+
         {/* 1. Authentic Header Flush to the very ends of the page (Edge-to-Edge) */}
         <div className="w-full bg-white border-b-2 border-teal-600 p-0 m-0">
           <img
@@ -1151,7 +1107,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
         </div>
 
         <div className="p-6 md:p-10 space-y-7">
-          
+
           {/* 2. Heading Selector: 5 Options + Directly Editable Title */}
           <div className="bg-teal-50/70 border border-teal-200 rounded-2xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1165,11 +1121,10 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                     key={opt}
                     type="button"
                     onClick={() => handleSelectHeadingOption(opt)}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                      selectedHeadingOption === opt
-                        ? 'bg-teal-600 text-white font-black shadow-xs ring-2 ring-teal-700'
-                        : 'bg-white text-slate-700 hover:bg-teal-100 border border-teal-200'
-                    }`}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${selectedHeadingOption === opt
+                      ? 'bg-teal-600 text-white font-black shadow-xs ring-2 ring-teal-700'
+                      : 'bg-white text-slate-700 hover:bg-teal-100 border border-teal-200'
+                      }`}
                   >
                     {opt}
                   </button>
@@ -2288,7 +2243,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                   className="w-full block select-none border-b-2 border-teal-600 m-0 p-0"
                   alt="Cleantech Official Header"
                 />
-                
+
                 <div className="p-6 md:p-8 space-y-6">
                   <div className="text-center font-black text-lg text-slate-950 uppercase underline">
                     {quotationTitle}

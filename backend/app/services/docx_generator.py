@@ -1402,26 +1402,27 @@ def generate_quotation_docx_bytes(
     r_to_label = p_to.add_run("TO :\n")
     r_to_label.bold = True
     r_to_label.font.size = Pt(9.5)
-    to_name = snapshot.get("customerName") or (customer.company_name if customer else "Valued Client")
-    r_to_name = p_to.add_run(f"{str(to_name).upper()}\n")
-    r_to_name.bold = True
-    r_to_name.font.size = Pt(10.5)
+    to_name = snapshot["customerName"] if "customerName" in snapshot else (customer.company_name if customer else "Valued Client")
+    if to_name:
+        r_to_name = p_to.add_run(f"{str(to_name).upper()}\n")
+        r_to_name.bold = True
+        r_to_name.font.size = Pt(10.5)
 
-    to_attn = snapshot.get("contactPerson") or snapshot.get("attentionPerson") or (getattr(customer, 'contact_person', None) if customer else None)
+    to_attn = (snapshot.get("contactPerson") or snapshot.get("attentionPerson")) if ("contactPerson" in snapshot or "attentionPerson" in snapshot) else (getattr(customer, 'contact_person', None) if customer else None)
     if to_attn:
         r_attn = p_to.add_run(f"ATTN: {to_attn}\n")
         r_attn.font.size = Pt(9)
-    to_phone = snapshot.get("phone") or snapshot.get("clientPhone") or (getattr(customer, 'phone', None) if customer else None)
+    to_phone = (snapshot.get("phone") or snapshot.get("clientPhone")) if ("phone" in snapshot or "clientPhone" in snapshot) else (getattr(customer, 'phone', None) if customer else None)
     if to_phone:
         r_ph = p_to.add_run(f"Contact: {to_phone}\n")
         r_ph.font.size = Pt(9)
-    to_gstin = snapshot.get("gstin") or snapshot.get("clientGstin") or (getattr(customer, 'gstin', None) if customer else None)
+    to_gstin = (snapshot.get("gstin") or snapshot.get("clientGstin")) if ("gstin" in snapshot or "clientGstin" in snapshot) else (getattr(customer, 'gstin', None) if customer else None)
     if to_gstin:
         r_gst = p_to.add_run(f"GSTIN: {to_gstin}\n")
         r_gst.font.size = Pt(9)
-    to_addr1 = snapshot.get("addressLine1") or (getattr(customer, 'billing_address_line1', None) if customer else None)
-    to_addr2 = snapshot.get("addressLine2") or (getattr(customer, 'billing_city', None) if customer else None)
-    if to_addr1:
+    to_addr1 = snapshot.get("addressLine1") if "addressLine1" in snapshot else (getattr(customer, 'billing_address_line1', None) if customer else None)
+    to_addr2 = snapshot.get("addressLine2") if "addressLine2" in snapshot else (getattr(customer, 'billing_city', None) if customer else None)
+    if to_addr1 and to_addr1 != '-':
         addr = f"{to_addr1}, {to_addr2}" if to_addr2 else str(to_addr1)
         r_addr = p_to.add_run(f"Address: {addr}")
         r_addr.font.size = Pt(8.5)

@@ -1331,19 +1331,22 @@
         <tr>
             <td class="meta-to">
                 <div class="meta-to-label">To :-</div>
-                <div class="meta-to-name">{{ snapshot.customerName or (customer.company_name if customer else '') }}</div>
-                {% set display_addr1 = snapshot.addressLine1 or (customer.billing_address_line1 if customer else '') %}
-                {% set display_addr2 = snapshot.addressLine2 or (customer.billing_city if customer else '') %}
-                {% if display_addr1 %}
+                {% set display_name = snapshot.customerName if (snapshot and 'customerName' in snapshot) else (customer.company_name if customer else '') %}
+                {% if display_name %}
+                <div class="meta-to-name">{{ display_name }}</div>
+                {% endif %}
+                {% set display_addr1 = snapshot.addressLine1 if (snapshot and 'addressLine1' in snapshot) else (customer.billing_address_line1 if customer else '') %}
+                {% set display_addr2 = snapshot.addressLine2 if (snapshot and 'addressLine2' in snapshot) else (customer.billing_city if customer else '') %}
+                {% if display_addr1 and display_addr1 != '-' %}
                 <div>{{ display_addr1 }}{% if display_addr2 %}, {{ display_addr2 }}{% endif %}</div>
                 {% elif display_addr2 %}
                 <div>{{ display_addr2 }}.</div>
                 {% endif %}
-                {% set display_attn = snapshot.contactPerson or snapshot.attentionPerson or (customer.contact_person if customer else '') %}
+                {% set display_attn = (snapshot.contactPerson or snapshot.attentionPerson) if (snapshot and ('contactPerson' in snapshot or 'attentionPerson' in snapshot)) else (customer.contact_person if customer else '') %}
                 {% if display_attn %}
                 <div>Attn: {{ display_attn }}</div>
                 {% endif %}
-                {% set display_phone = snapshot.phone or snapshot.clientPhone or (customer.phone if customer else '') %}
+                {% set display_phone = (snapshot.phone or snapshot.clientPhone) if (snapshot and ('phone' in snapshot or 'clientPhone' in snapshot)) else (customer.phone if customer else '') %}
                 {% if display_phone %}
                 <div>Ph: {{ display_phone }}</div>
                 {% endif %}
