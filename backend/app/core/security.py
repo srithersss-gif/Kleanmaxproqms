@@ -126,3 +126,54 @@ def require_roles(allowed_roles: List[str]):
 def check_override_permission(user: Profile) -> bool:
     """Only Admin and Manager roles are permitted to manually override rates."""
     return user.role in ("admin", "manager")
+
+
+ALL_COMPANY_CODES = ("kleanmaxpro", "kleanmax", "uniquepainters", "cleantech")
+
+
+def is_super_admin_user(user: Optional[Profile]) -> bool:
+    """True only for admin accounts with unrestricted ('all') company access."""
+    if not user:
+        return False
+    raw = (user.company_code or "").strip().lower()
+    return user.role in ("admin", "superadmin", "super_admin") and (not raw or raw == "all")
+
+
+def get_user_company_codes(user: Optional[Profile]) -> List[str]:
+    """Return the normalized list of company codes this user is permitted to access."""
+    if not user:
+        return []
+    raw = (user.company_code or "").strip().lower()
+    if is_super_admin_user(user) or raw == "all":
+        return list(ALL_COMPANY_CODES)
+    parts = [p.strip() for p in raw.split(",") if p.strip()]
+    return [code for code in ALL_COMPANY_CODES if code in parts]
+
+
+def has_company_access(user: Optional[Profile], company_code: Optional[str]) -> bool:
+    """Check whether the user may access data belonging to company_code."""
+    if not user:
+        return False
+    if is_super_admin_user(user):
+        return True
+    if not company_code:
+        return False
+    normalized = company_code.strip().lower().replace(" ", "").replace("_", "").replace("-", "")
+    if normalized == "kmp":
+        normalized = "kleanmaxpro"
+    elif normalized in ("klm", "km"):
+        normalized = "kleanmax"
+    elif normalized == "unp":
+        normalized = "uniquepainters"
+    elif normalized == "cts":
+        normalized = "cleantech"
+    return normalized in get_user_company_codes(user)
+
+
+def require_company_access(user: Optional[Profile], company_code: Optional[str]) -> None:
+    """Raise HTTP 403 if the user is not assigned to the target company."""
+    if not has_company_access(user, company_code):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"You do not have access to company '{company_code or 'unknown'}' data."
+        )

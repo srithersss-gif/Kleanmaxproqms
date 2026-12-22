@@ -30,7 +30,32 @@ import { CleantechGenerator } from './pages/CleantechGenerator';
 import { CleantechProductsDirectory } from './pages/CleantechProductsDirectory';
 import { UsersManagement } from './pages/UsersManagement';
 import { PdfPreviewModal } from './components/quotation/PdfPreviewModal';
-import { getDefaultHomePage } from './utils/access';
+import { getDefaultHomePage, hasCompanyAccess, isSuperAdminUser } from './utils/access';
+
+const canAccessPage = (user: User | null, page: string, params: any = {}): boolean => {
+  if (!user) return false;
+  if (isSuperAdminUser(user)) return true;
+
+  if (page === 'users' || page === 'settings' || page === 'superadmin_dash') {
+    return false;
+  }
+  if (page.startsWith('kleanmaxpro')) {
+    return hasCompanyAccess(user, 'kleanmaxpro');
+  }
+  if (page.startsWith('kleanmax')) {
+    return hasCompanyAccess(user, 'kleanmax');
+  }
+  if (page.startsWith('uniquepainters')) {
+    return hasCompanyAccess(user, 'uniquepainters');
+  }
+  if (page === 'cleantech_dash' || page === 'cleantech_generator' || page === 'cleantech_quotes') {
+    return hasCompanyAccess(user, 'cleantech');
+  }
+  if (page === 'quotation_edit' && params?.company_code && params.company_code !== 'all') {
+    return hasCompanyAccess(user, params.company_code);
+  }
+  return true;
+};
 
 export const App: React.FC = () => {
   const initialRoute = pathToPage(window.location.pathname, window.location.search);
@@ -38,7 +63,8 @@ export const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<string>(() => {
     const user = api.auth.getStoredUser();
     if (!user) return 'login';
-    return initialRoute.page || 'dashboard';
+    const requested = initialRoute.page || getDefaultHomePage(user);
+    return canAccessPage(user, requested, initialRoute.params) ? requested : getDefaultHomePage(user);
   });
   const [pageParams, setPageParams] = useState<any>(() => initialRoute.params || {});
 
@@ -74,6 +100,9 @@ export const App: React.FC = () => {
 
   // Handle successful login
   const handleLoginSuccess = (user: User) => {
+    try {
+      sessionStorage.removeItem('kmp_cached_quotations_active');
+    } catch { /* ignore */ }
     setCurrentUser(user);
     const targetPage = getDefaultHomePage(user);
     const targetUrl = pageToPath(targetPage);
@@ -84,6 +113,9 @@ export const App: React.FC = () => {
 
   // Handle logout
   const handleLogout = () => {
+    try {
+      sessionStorage.removeItem('kmp_cached_quotations_active');
+    } catch { /* ignore */ }
     api.auth.logout();
     setCurrentUser(null);
     window.history.pushState(null, '', '/login');
@@ -91,19 +123,22 @@ export const App: React.FC = () => {
     setPageParams({});
   };
 
-  // Navigation with Real URL routing and full multi-company access
+  // Navigation with Real URL routing and strict company access control
   const handleNavigate = (page: string, params: any = {}) => {
     if (!currentUser) return;
 
-    const targetPage = page;
-    const targetUrl = pageToPath(targetPage, params);
+    const targetPage = canAccessPage(currentUser, page, params)
+      ? page
+      : getDefaultHomePage(currentUser);
+    const targetParams = targetPage === page ? params : {};
+    const targetUrl = pageToPath(targetPage, targetParams);
     const currentUrl = window.location.pathname + window.location.search;
     if (currentUrl !== targetUrl) {
-      window.history.pushState({ page: targetPage, params }, '', targetUrl);
+      window.history.pushState({ page: targetPage, params: targetParams }, '', targetUrl);
     }
 
     setCurrentPage(targetPage);
-    setPageParams(params);
+    setPageParams(targetParams);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -118,7 +153,11 @@ export const App: React.FC = () => {
   }
 
   const renderCurrentPage = () => {
-    switch (currentPage) {
+    const safePage = canAccessPage(currentUser, currentPage, pageParams)
+      ? currentPage
+      : getDefaultHomePage(currentUser);
+
+    switch (safePage) {
       // MERGED HOME & SUPER ADMIN
       case 'dashboard':
       case 'superadmin_dash':
