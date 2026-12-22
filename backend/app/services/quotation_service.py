@@ -714,13 +714,23 @@ def transition_status(
     elif action in ("approve", "confirm"):
         if quotation.status == "approved":
             return quotation
-        if quotation.status not in ("pending_approval", "draft", "revised"):
+        if quotation.status not in ("pending_approval", "draft", "revised", "rejected", "cancelled", "archived"):
             raise HTTPException(status_code=400, detail=f"Cannot approve quotation in status {quotation.status}")
         if current_user and current_user.role not in ("admin", "manager", "super_admin"):
             raise HTTPException(status_code=403, detail="Only Managers and Admins can approve or confirm quotations")
         quotation.status = "approved"
+        quotation.is_archived = False
         quotation.approved_by_id = current_user.id if current_user else None
         quotation.approved_at = datetime.utcnow()
+
+    elif action == "reject":
+        if quotation.status == "rejected":
+            return quotation
+        if current_user and current_user.role not in ("admin", "manager", "super_admin"):
+            raise HTTPException(status_code=403, detail="Only Managers and Admins can reject quotations")
+        quotation.status = "rejected"
+        quotation.approved_by_id = None
+        quotation.approved_at = None
 
     elif action == "issue":
         if quotation.status not in ("approved", "draft"):

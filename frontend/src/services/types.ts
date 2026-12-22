@@ -120,7 +120,7 @@ export interface QuotationItem {
   notes?: string;
 }
 
-export type QuotationStatus = 'draft' | 'pending_approval' | 'approved' | 'issued' | 'revised' | 'cancelled' | 'confirmed' | 'archived';
+export type QuotationStatus = 'draft' | 'pending_approval' | 'approved' | 'rejected' | 'issued' | 'revised' | 'cancelled' | 'confirmed' | 'archived';
 
 export interface QuotationRevision {
   id: string;

@@ -120,13 +120,7 @@ def get_quotations(
         )
     )
 
-    if show_archived:
-        query = query.filter(or_(Quotation.is_archived == True, Quotation.status == 'archived'))
-    else:
-        query = query.filter(and_(
-            or_(Quotation.is_archived == False, Quotation.is_archived == None),
-            Quotation.status != 'archived'
-        ))
+    # Archive view removed: always show all saved quotations so nothing is ever hidden
 
     if search:
         search_pattern = f"%{search.strip()}%"
@@ -226,6 +220,17 @@ def approve_quotation(
     current_user: Profile = Depends(get_current_user)
 ):
     quotation = transition_status(db, id, "approve", current_user)
+    res = QuotationResponse.model_validate(quotation)
+    return res
+
+
+@router.post("/{id}/reject", response_model=QuotationResponse)
+def reject_quotation(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(get_current_user)
+):
+    quotation = transition_status(db, id, "reject", current_user)
     res = QuotationResponse.model_validate(quotation)
     return res
 

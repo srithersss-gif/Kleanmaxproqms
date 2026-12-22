@@ -4,7 +4,7 @@ import { api } from '../services/api';
 import {
   FileText, Search, PlusCircle, Filter, Eye, Printer, Download,
   CheckCircle2, Send, RotateCcw, AlertTriangle, ChevronRight, X,
-  Wrench, ShoppingCart, Layers, Edit, Archive, FolderArchive, ShieldAlert,
+  Wrench, ShoppingCart, Layers, Edit, XCircle, ShieldAlert,
   Check, Lock, ShieldCheck, CheckSquare, Square, Calendar
 } from 'lucide-react';
 
@@ -60,7 +60,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
   const [brandFilter, setBrandFilter] = useState<'all' | 'kleanmaxpro' | 'kleanmax' | 'uniquepainters' | 'cleantech'>(defaultBrandFilter);
-  const [viewMode, setViewMode] = useState<'active' | 'archived'>('active');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -69,7 +68,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
 
   useEffect(() => {
     setBrandFilter(defaultBrandFilter);
-    setViewMode('active');
     setStatusFilter('all');
     setDateFilter('all');
     setFromDate('');
@@ -78,21 +76,18 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
     setSelectedIds([]);
   }, [defaultBrandFilter]);
 
-  // Load fresh quotations from API on mount, viewMode change, or division page change
+  // Load fresh quotations from API on mount or division page change
   useEffect(() => {
-    if (viewMode === 'archived') {
-      setStatusFilter('all');
-    }
-    loadQuotations(false, viewMode);
-  }, [viewMode, defaultBrandFilter]);
+    loadQuotations(false);
+  }, [defaultBrandFilter]);
 
-  const loadQuotations = async (silent = false, mode = viewMode) => {
+  const loadQuotations = async (silent = false) => {
     if (!silent && quotations.length === 0) setLoading(true);
     try {
-      const data = await api.quotations.list({ show_archived: mode === 'archived', limit: 500 });
+      const data = await api.quotations.list({ limit: 500 });
       setQuotations(data);
       try {
-        sessionStorage.setItem(`kmp_cached_quotations_${mode}`, JSON.stringify(data));
+        sessionStorage.setItem('kmp_cached_quotations_active', JSON.stringify(data));
       } catch (e) {
         console.warn('Cache write failed:', e);
       }
@@ -117,36 +112,15 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
     }
   };
 
-  const handleArchive = async (id: string, quotationNumber: string) => {
-    if (!window.confirm(`Are you sure you want to archive quotation ${quotationNumber}? The record will be safely stored in the Archived repository and will never be deleted.`)) {
-      return;
-    }
+  const handleReject = async (id: string, quotationNumber?: string) => {
     setActionLoadingId(id);
     try {
-      await api.quotations.archive(id);
-      const updated = quotations.filter(q => q.id !== id);
-      setQuotations(updated);
-      setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
-      setToastMsg({ type: 'success', message: `Quotation ${quotationNumber} moved to Archive!` });
+      await api.quotations.reject(id);
+      setToastMsg({ type: 'success', message: `Quotation ${quotationNumber || id} rejected.` });
       setTimeout(() => setToastMsg(null), 4000);
+      loadQuotations(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to archive quotation.');
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleUnarchive = async (id: string, quotationNumber: string) => {
-    setActionLoadingId(id);
-    try {
-      await api.quotations.unarchive(id);
-      const updated = quotations.filter(q => q.id !== id);
-      setQuotations(updated);
-      setSelectedIds(prev => prev.filter(selectedId => selectedId !== id));
-      setToastMsg({ type: 'success', message: `Quotation ${quotationNumber} restored to Active Quotations!` });
-      setTimeout(() => setToastMsg(null), 4000);
-    } catch (err: any) {
-      alert(err.message || 'Failed to restore quotation.');
+      alert(err.message || 'Failed to reject quotation');
     } finally {
       setActionLoadingId(null);
     }
@@ -169,37 +143,18 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
     }
   };
 
-  const handleBulkArchive = async () => {
+  const handleBulkReject = async () => {
     if (selectedIds.length === 0) return;
-    if (!window.confirm(`Archive ${selectedIds.length} selected quotation(s)? They will be safely stored in the Archive tab.`)) return;
+    if (!window.confirm(`Reject all ${selectedIds.length} selected quotations?`)) return;
     setActionLoadingId('bulk');
     try {
-      await Promise.all(selectedIds.map(id => api.quotations.archive(id).catch(e => console.warn(e))));
-      const updated = quotations.filter(q => !selectedIds.includes(q.id));
-      setQuotations(updated);
-      setToastMsg({ type: 'success', message: `${selectedIds.length} quotation(s) moved to Archive!` });
+      await Promise.all(selectedIds.map(id => api.quotations.reject(id).catch(e => console.warn(e))));
+      setToastMsg({ type: 'success', message: `${selectedIds.length} quotation(s) rejected.` });
       setTimeout(() => setToastMsg(null), 4000);
       setSelectedIds([]);
+      loadQuotations(true);
     } catch (err: any) {
-      alert(err.message || 'Failed to archive selected quotations');
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleBulkRestore = async () => {
-    if (selectedIds.length === 0) return;
-    if (!window.confirm(`Restore ${selectedIds.length} selected quotation(s) to Active records?`)) return;
-    setActionLoadingId('bulk');
-    try {
-      await Promise.all(selectedIds.map(id => api.quotations.unarchive(id).catch(e => console.warn(e))));
-      const updated = quotations.filter(q => !selectedIds.includes(q.id));
-      setQuotations(updated);
-      setToastMsg({ type: 'success', message: `${selectedIds.length} quotation(s) restored to Active!` });
-      setTimeout(() => setToastMsg(null), 4000);
-      setSelectedIds([]);
-    } catch (err: any) {
-      alert(err.message || 'Failed to restore selected quotations');
+      alert(err.message || 'Failed to reject selected quotations');
     } finally {
       setActionLoadingId(null);
     }
@@ -288,6 +243,7 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
     { id: 'draft', label: 'Drafts' },
     { id: 'pending_approval', label: 'Pending Approval' },
     { id: 'approved', label: 'Approved' },
+    { id: 'rejected', label: 'Rejected' },
     { id: 'issued', label: 'Issued (Active)' },
     { id: 'revised', label: 'Revised' },
   ];
@@ -395,37 +351,8 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
             </div>
           </div>
 
-          {/* Active / Archive Switcher & Search Box */}
+          {/* Search Box */}
           <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0">
-              <button
-                onClick={() => {
-                  setViewMode('active');
-                  setSelectedIds([]);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${viewMode === 'active'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                  }`}
-              >
-                <FileText className="w-3.5 h-3.5 text-amber-500" />
-                <span>Active</span>
-              </button>
-              <button
-                onClick={() => {
-                  setViewMode('archived');
-                  setSelectedIds([]);
-                }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all flex items-center gap-1.5 ${viewMode === 'archived'
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                  }`}
-              >
-                <Archive className="w-3.5 h-3.5 text-purple-600" />
-                <span>Archive</span>
-              </button>
-            </div>
-
             <div className="relative w-full sm:w-64">
               <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
               <input
@@ -558,25 +485,14 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
               <CheckCircle2 className="w-4 h-4" />
               <span>{actionLoadingId === 'bulk' ? 'Processing...' : `Approve Selected (${selectedIds.length})`}</span>
             </button>
-            {viewMode === 'active' ? (
-              <button
-                onClick={handleBulkArchive}
-                disabled={actionLoadingId === 'bulk'}
-                className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-              >
-                <Archive className="w-4 h-4" />
-                <span>{actionLoadingId === 'bulk' ? 'Archiving...' : `Archive Selected (${selectedIds.length})`}</span>
-              </button>
-            ) : (
-              <button
-                onClick={handleBulkRestore}
-                disabled={actionLoadingId === 'bulk'}
-                className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>{actionLoadingId === 'bulk' ? 'Restoring...' : `Restore Selected (${selectedIds.length})`}</span>
-              </button>
-            )}
+            <button
+              onClick={handleBulkReject}
+              disabled={actionLoadingId === 'bulk'}
+              className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-black text-xs rounded-xl flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
+            >
+              <XCircle className="w-4 h-4" />
+              <span>{actionLoadingId === 'bulk' ? 'Processing...' : `Reject Selected (${selectedIds.length})`}</span>
+            </button>
             <button
               onClick={() => setSelectedIds([])}
               className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-xl transition-colors cursor-pointer"
@@ -725,6 +641,11 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
                             Approved
                           </span>
                         )}
+                        {q.status === 'rejected' && (
+                          <span className="bg-rose-100 text-rose-900 border border-rose-300 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase">
+                            Rejected
+                          </span>
+                        )}
                         {q.status === 'issued' && (
                           <span className="bg-emerald-100 text-emerald-900 border border-emerald-300 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase">
                             Issued (Locked)
@@ -739,8 +660,18 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
 
                       <td className="p-3.5 text-center whitespace-nowrap">
                         <div className="flex items-center justify-center gap-1.5">
-                          {/* Approve Button */}
-                          {q.status !== 'approved' && q.status !== 'issued' ? (
+                          {/* Approve / Reject Toggle Button */}
+                          {q.status === 'approved' ? (
+                            <button
+                              onClick={() => handleReject(q.id, q.quotation_number)}
+                              disabled={actionLoadingId === q.id}
+                              className="px-2.5 py-1 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 hover:border-rose-600 font-black text-[10px] rounded-lg flex items-center gap-1 transition-all shadow-2xs cursor-pointer active:scale-95"
+                              title={`Reject quotation ${q.quotation_number}`}
+                            >
+                              <XCircle className="w-3 h-3" />
+                              <span>{actionLoadingId === q.id ? 'Rejecting...' : 'Reject'}</span>
+                            </button>
+                          ) : q.status !== 'issued' ? (
                             <button
                               onClick={() => handleApprove(q.id, q.quotation_number)}
                               disabled={actionLoadingId === q.id}
@@ -753,34 +684,11 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
                           ) : (
                             <span
                               className="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] rounded-md flex items-center gap-1"
-                              title="Quotation Approved"
+                              title="Quotation Issued"
                             >
                               <Check className="w-3 h-3 text-emerald-600" />
-                              <span>Approved</span>
+                              <span>Issued</span>
                             </span>
-                          )}
-
-                          {/* Archive / Restore Quotation Button */}
-                          {viewMode === 'active' ? (
-                            <button
-                              onClick={() => handleArchive(q.id, q.quotation_number)}
-                              disabled={actionLoadingId === q.id}
-                              className="px-2.5 py-1 bg-amber-50 hover:bg-amber-500 text-amber-800 hover:text-white border border-amber-300 hover:border-amber-500 font-black text-[10px] rounded-lg flex items-center gap-1 transition-all shadow-2xs cursor-pointer active:scale-95"
-                              title={`Safely archive quotation ${q.quotation_number}`}
-                            >
-                              <Archive className="w-3 h-3" />
-                              <span>{actionLoadingId === q.id ? 'Archiving...' : 'Archive'}</span>
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => handleUnarchive(q.id, q.quotation_number)}
-                              disabled={actionLoadingId === q.id}
-                              className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-300 hover:border-emerald-600 font-black text-[10px] rounded-lg flex items-center gap-1 transition-all shadow-2xs cursor-pointer active:scale-95"
-                              title={`Restore quotation ${q.quotation_number} to active list`}
-                            >
-                              <RotateCcw className="w-3 h-3" />
-                              <span>{actionLoadingId === q.id ? 'Restoring...' : 'Restore'}</span>
-                            </button>
                           )}
 
                           {/* Edit Button */}

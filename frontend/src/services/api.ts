@@ -156,6 +156,7 @@ export const api = {
     }),
     submit: (id: string) => request<Quotation>(`/quotations/${id}/submit`, { method: 'POST' }),
     approve: (id: string) => request<Quotation>(`/quotations/${id}/approve`, { method: 'POST' }),
+    reject: (id: string) => request<Quotation>(`/quotations/${id}/reject`, { method: 'POST' }),
     issue: (id: string) => request<Quotation>(`/quotations/${id}/issue`, { method: 'POST' }),
     cancel: (id: string) => request<Quotation>(`/quotations/${id}/cancel`, { method: 'POST' }),
     archive: (id: string) => request<{ message: string; id: string; status: string }>(`/quotations/${id}/archive`, { method: 'POST' }),
