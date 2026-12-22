@@ -1,5 +1,6 @@
 import React from 'react';
 import { User } from '../services/types';
+import { hasCompanyAccess, isSuperAdminUser } from '../utils/access';
 import {
   Building2,
   ArrowRight,
@@ -26,6 +27,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   currentUser,
   onNavigate,
 }) => {
+  const showSuperAdmin = isSuperAdminUser(currentUser);
+  const showKmp = hasCompanyAccess(currentUser, 'kleanmaxpro');
+  const showKlm = hasCompanyAccess(currentUser, 'kleanmax');
+  const showUnp = hasCompanyAccess(currentUser, 'uniquepainters');
+  const showCts = hasCompanyAccess(currentUser, 'cleantech');
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-10 font-sans">
       {/* SECTION 1: 4 SUBSIDIARY COMPANIES */}
@@ -43,6 +50,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {/* Card 1: Klean Max Pro */}
+          {showKmp && (
           <div className="group relative bg-white rounded-2xl border-t-4 border-t-amber-500 border-x border-b border-slate-200 hover:border-amber-400/80 shadow-xs hover:shadow-xl transition-all duration-300 p-5 flex flex-col justify-between">
             <div>
               {/* Header: Company Name & Direct Hub Link */}
@@ -114,8 +122,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           </div>
+          )}
 
           {/* Card 2: Kleanmax */}
+          {showKlm && (
           <div className="group relative bg-white rounded-2xl border-t-4 border-t-emerald-600 border-x border-b border-slate-200 hover:border-emerald-500/80 shadow-xs hover:shadow-xl transition-all duration-300 p-5 flex flex-col justify-between">
             <div>
               {/* Header: Company Name & Direct Hub Link */}
@@ -187,8 +197,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           </div>
+          )}
 
           {/* Card 3: Unique Painters */}
+          {showUnp && (
           <div className="group relative bg-white rounded-2xl border-t-4 border-t-[#1A5393] border-x border-b border-slate-200 hover:border-[#1A5393]/80 shadow-xs hover:shadow-xl transition-all duration-300 p-5 flex flex-col justify-between">
             <div>
               {/* Header: Company Name & Direct Hub Link */}
@@ -260,8 +272,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           </div>
+          )}
 
           {/* Card 4: Cleantech Services */}
+          {showCts && (
           <div className="group relative bg-white rounded-2xl border-t-4 border-t-slate-900 border-x border-b border-slate-200 hover:border-slate-800 shadow-xs hover:shadow-xl transition-all duration-300 p-5 flex flex-col justify-between">
             <div>
               {/* Header: Company Name & Direct Hub Link */}
@@ -333,10 +347,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
 
       {/* SECTION 2: MASTER ENTERPRISE MANAGEMENT (SUPER ADMIN) */}
+      {showSuperAdmin && (
       <div className="space-y-5 pt-2">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/80 pb-4">
           <div>
@@ -593,8 +609,70 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Card 5: Users */}
+          <div className="group relative bg-white rounded-2xl border-t-4 border-t-violet-600 border-x border-b border-slate-200 hover:border-violet-400/80 shadow-xs hover:shadow-xl transition-all duration-300 p-5 flex flex-col justify-between">
+            <div>
+              {/* Header: Title & Shortcut Link */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3
+                    onClick={() => onNavigate('users')}
+                    className="text-lg font-black text-slate-900 hover:text-violet-600 transition-colors cursor-pointer tracking-tight truncate"
+                  >
+                    Users
+                  </h3>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-violet-600 shrink-0" />
+                    <span className="text-[11px] font-bold text-violet-800 uppercase tracking-wider truncate">
+                      Passwords & Company Access
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('users')}
+                  className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-violet-100/70 border border-slate-200/80 text-slate-500 hover:text-violet-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-2xs"
+                  title="Manage Users & Access"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Clean hairline divider */}
+              <div className="border-t border-slate-100 my-4" />
+
+              {/* Options */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('users')}
+                  className="w-full text-left font-black text-xs text-white bg-violet-600 hover:bg-violet-700 px-3.5 py-2.5 rounded-xl transition-all flex items-center justify-between cursor-pointer shadow-xs active:scale-98 group/btn"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ShieldCheck className="w-4 h-4 text-white shrink-0" />
+                    <span className="truncate">Manage Users & Access</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-white group-hover/btn:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('users')}
+                  className="w-full text-left font-bold text-xs text-slate-700 hover:text-slate-950 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 hover:border-slate-300 px-3.5 py-2.5 rounded-xl transition-all flex items-center justify-between cursor-pointer active:scale-98 group/btn"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Plus className="w-3.5 h-3.5 text-slate-400 group-hover/btn:text-slate-700 shrink-0" />
+                    <span className="truncate">Add / Edit / Delete Logins</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover/btn:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

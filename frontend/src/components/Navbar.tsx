@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { User } from '../services/types';
+import { getDefaultHomePage, hasCompanyAccess, isSuperAdminUser } from '../utils/access';
 import {
   ShieldCheck,
   ChevronDown,
@@ -55,29 +56,25 @@ export const Navbar: React.FC<NavbarProps> = ({
     onNavigate(page, params);
   };
 
-  const isSuperAdmin =
-    currentUser?.role === 'admin' ||
-    currentUser?.company_code === 'all' ||
-    !currentUser?.company_code;
+  const isSuperAdmin = isSuperAdminUser(currentUser);
 
-  const userCompany = currentUser?.company_code;
-
-  // Access control locks - allow full access to all 4 companies & central hub
-  const showSuperAdmin = true;
-  const showKmp = true;
-  const showKlm = true;
-  const showUnp = true;
-  const showCts = true;
+  // Access control locks - strictly follow assigned companies
+  const showSuperAdmin = isSuperAdmin;
+  const showKmp = hasCompanyAccess(currentUser, 'kleanmaxpro');
+  const showKlm = hasCompanyAccess(currentUser, 'kleanmax');
+  const showUnp = hasCompanyAccess(currentUser, 'uniquepainters');
+  const showCts = hasCompanyAccess(currentUser, 'cleantech');
 
   // Default home target
   const getHomeRoute = () => {
-    return 'dashboard';
+    return getDefaultHomePage(currentUser);
   };
 
   const isSuperAdminActive =
     currentPage.startsWith('superadmin') ||
     currentPage === 'settings' ||
     currentPage === 'customers' ||
+    currentPage === 'users' ||
     (currentPage === 'quotations' && !currentPage.includes('_'));
 
   const isKmpActive = currentPage.startsWith('kleanmaxpro');
@@ -196,6 +193,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div>
                       <div className="font-extrabold text-slate-900">Products</div>
                       <div className="text-[10px] text-slate-500 font-normal">All products, rates & images</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => handleSubOptionClick('users')}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-slate-800 hover:bg-violet-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-violet-600 shrink-0" />
+                    <div>
+                      <div className="font-extrabold text-slate-900">Users</div>
+                      <div className="text-[10px] text-slate-500 font-normal">Add users, passwords & company access</div>
                     </div>
                   </button>
                 </div>
@@ -575,6 +583,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button onClick={() => handleSubOptionClick('cleantech_products')} className="w-full text-left p-2.5 rounded-lg hover:bg-slate-50 font-bold text-slate-800 flex items-center gap-2">
                       <Layers className="w-3.5 h-3.5 text-teal-500 shrink-0" />
                       <span>Products</span>
+                    </button>
+                    <button onClick={() => handleSubOptionClick('users')} className="w-full text-left p-2.5 rounded-lg hover:bg-slate-50 font-bold text-slate-800 flex items-center gap-2">
+                      <ShieldCheck className="w-3.5 h-3.5 text-violet-500 shrink-0" />
+                      <span>Users</span>
                     </button>
                   </div>
                 )}

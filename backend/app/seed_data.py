@@ -31,6 +31,7 @@ def run_seed():
         with engine.connect() as conn:
             conn.execute(text("ALTER TABLE company_settings ALTER COLUMN gstin TYPE VARCHAR(50)"))
             conn.execute(text("ALTER TABLE customers ALTER COLUMN gstin TYPE VARCHAR(50)"))
+            conn.execute(text("ALTER TABLE profiles ALTER COLUMN company_code TYPE VARCHAR(120)"))
             conn.commit()
     except Exception:
         pass

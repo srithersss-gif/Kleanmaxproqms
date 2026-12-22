@@ -21,7 +21,7 @@ class Profile(Base):
     full_name = Column(String(255), nullable=False)
     role = Column(String(50), nullable=False, default="staff")  # 'admin', 'manager', 'staff'
     is_active = Column(Boolean, nullable=False, default=True)
-    company_code = Column(String(50), nullable=True)
+    company_code = Column(String(120), nullable=True)
     phone = Column(String(50), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)

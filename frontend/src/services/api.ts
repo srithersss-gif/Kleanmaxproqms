@@ -75,7 +75,36 @@ export const api = {
     getStoredUser: (): User | null => {
       const str = localStorage.getItem('user');
       return str ? JSON.parse(str) : null;
-    }
+    },
+    users: {
+      list: () => request<User[]>('/auth/users'),
+      create: (data: {
+        username: string;
+        full_name: string;
+        password: string;
+        role: string;
+        company_code: string;
+        phone?: string;
+        is_active?: boolean;
+      }) => request<User>('/auth/users', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+      update: (id: string, data: {
+        full_name?: string;
+        password?: string;
+        role?: string;
+        company_code?: string;
+        phone?: string;
+        is_active?: boolean;
+      }) => request<User>(`/auth/users/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+      delete: (id: string) => request<{ message: string; id: string }>(`/auth/users/${id}`, {
+        method: 'DELETE',
+      }),
+    },
   },
 
   customers: {

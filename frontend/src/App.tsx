@@ -28,7 +28,9 @@ import { KleanmaxGenerator } from './pages/KleanmaxGenerator';
 import { UniquePaintersGenerator } from './pages/UniquePaintersGenerator';
 import { CleantechGenerator } from './pages/CleantechGenerator';
 import { CleantechProductsDirectory } from './pages/CleantechProductsDirectory';
+import { UsersManagement } from './pages/UsersManagement';
 import { PdfPreviewModal } from './components/quotation/PdfPreviewModal';
+import { getDefaultHomePage } from './utils/access';
 
 export const App: React.FC = () => {
   const initialRoute = pathToPage(window.location.pathname, window.location.search);
@@ -73,16 +75,7 @@ export const App: React.FC = () => {
   // Handle successful login
   const handleLoginSuccess = (user: User) => {
     setCurrentUser(user);
-    let targetPage = 'dashboard';
-    if (user.company_code === 'kleanmaxpro') {
-      targetPage = 'kleanmaxpro_dash';
-    } else if (user.company_code === 'kleanmax') {
-      targetPage = 'kleanmax_dash';
-    } else if (user.company_code === 'uniquepainters') {
-      targetPage = 'uniquepainters_dash';
-    } else if (user.company_code === 'cleantech') {
-      targetPage = 'cleantech_dash';
-    }
+    const targetPage = getDefaultHomePage(user);
     const targetUrl = pageToPath(targetPage);
     window.history.pushState({ page: targetPage }, '', targetUrl);
     setCurrentPage(targetPage);
@@ -314,6 +307,13 @@ export const App: React.FC = () => {
         return (
           <ServicesCatalogue
             currentUser={currentUser}
+          />
+        );
+      case 'users':
+        return (
+          <UsersManagement
+            currentUser={currentUser}
+            onNavigate={handleNavigate}
           />
         );
       case 'settings':

@@ -67,6 +67,8 @@ export const pageToPath = (page: string, params: Record<string, any> = {}): stri
       return '/admin/records';
     case 'services':
       return '/admin/catalogue';
+    case 'users':
+      return '/admin/users';
 
     // Shared Quotations
     case 'create_quotation':
@@ -190,6 +192,9 @@ export const pathToPage = (pathname: string, search: string = ''): RouteState =>
     case '/admin/catalogue':
     case '/services':
       return { page: 'services', params: queryParams };
+    case '/admin/users':
+    case '/users':
+      return { page: 'users', params: queryParams };
     case '/quotations/create':
       return { page: 'create_quotation', params: queryParams };
 

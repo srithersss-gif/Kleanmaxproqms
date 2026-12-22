@@ -1,4 +1,6 @@
 import React from 'react';
+import { User } from '../services/types';
+import { hasCompanyAccess, isSuperAdminUser } from '../utils/access';
 import {
   LayoutDashboard,
   FileText,
@@ -19,10 +21,16 @@ import {
 
 interface SidebarProps {
   currentPage: string;
+  currentUser?: User | null;
   onNavigate: (page: string, params?: any) => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ currentPage, currentUser = null, onNavigate }) => {
+  const showSuperAdmin = !currentUser || isSuperAdminUser(currentUser);
+  const showKmp = !currentUser || hasCompanyAccess(currentUser, 'kleanmaxpro');
+  const showKlm = !currentUser || hasCompanyAccess(currentUser, 'kleanmax');
+  const showUnp = !currentUser || hasCompanyAccess(currentUser, 'uniquepainters');
+  const showCts = !currentUser || hasCompanyAccess(currentUser, 'cleantech');
   // Determine current active workspace context
   const getWorkspace = () => {
     if (currentPage.startsWith('kleanmaxpro')) return 'kleanmaxpro';
@@ -62,6 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               <span className="text-[9px] opacity-75">Home</span>
             </button>
 
+            {showKmp && (
             <button
               onClick={() => onNavigate('kleanmaxpro_dash')}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -76,7 +85,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               </div>
               <span className="text-[9px] opacity-75">Floor Scrub</span>
             </button>
+            )}
 
+            {showKlm && (
             <button
               onClick={() => onNavigate('kleanmax_dash')}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -91,7 +102,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               </div>
               <span className="text-[9px] opacity-75">Cleaning & Spares</span>
             </button>
+            )}
 
+            {showUnp && (
             <button
               onClick={() => onNavigate('uniquepainters_dash')}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -106,7 +119,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               </div>
               <span className="text-[9px] opacity-75">Painting</span>
             </button>
+            )}
 
+            {showCts && (
             <button
               onClick={() => onNavigate('cleantech_dash')}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
@@ -121,11 +136,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               </div>
               <span className="text-[9px] opacity-75">Solar & AMC</span>
             </button>
+            )}
 
+            {showSuperAdmin && (
             <button
               onClick={() => onNavigate('superadmin_dash')}
               className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                currentWorkspace === 'superadmin' || currentPage === 'superadmin_dash' || currentPage === 'settings' || currentPage === 'customers'
+                currentWorkspace === 'superadmin' || currentPage === 'superadmin_dash' || currentPage === 'settings' || currentPage === 'customers' || currentPage === 'users'
                   ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-black shadow-xs'
                   : 'text-slate-300 hover:bg-slate-800 hover:text-white'
               }`}
@@ -136,6 +153,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               </div>
               <span className="text-[9px] opacity-75">Master</span>
             </button>
+            )}
           </div>
         </div>
 
@@ -304,6 +322,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               <div className="text-left">
                 <div>Products</div>
                 <div className="text-[10px] text-slate-400 font-normal">Products Directory</div>
+              </div>
+            </button>
+
+            <button
+              onClick={() => onNavigate('users')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                currentPage === 'users'
+                  ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4 text-violet-400" />
+              <div className="text-left">
+                <div>Users</div>
+                <div className="text-[10px] text-slate-400 font-normal">Passwords & Access</div>
               </div>
             </button>
           </div>
