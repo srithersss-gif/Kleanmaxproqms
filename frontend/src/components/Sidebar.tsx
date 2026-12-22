@@ -364,6 +364,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
             </button>
 
             <button
+              onClick={() => onNavigate('cleantech_products')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                currentPage === 'cleantech_products'
+                  ? 'bg-slate-800 text-amber-400 border border-amber-400/30'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Layers className="w-4 h-4 text-amber-400" />
+              <div className="text-left">
+                <div>4. Products Directory</div>
+                <div className="text-[10px] text-slate-400 font-normal">Add & edit products</div>
+              </div>
+            </button>
+
+            <button
               onClick={() => onNavigate('quotation_edit', { company_code: 'kleanmaxpro' })}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
                 currentPage === 'quotation_edit' && !currentPage.includes('kleanmax_')
@@ -435,6 +450,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
             </button>
 
             <button
+              onClick={() => onNavigate('cleantech_products')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                currentPage === 'cleantech_products'
+                  ? 'bg-slate-800 text-sky-400 border border-sky-400/30'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Layers className="w-4 h-4 text-sky-400" />
+              <div className="text-left">
+                <div>4. Products Directory</div>
+                <div className="text-[10px] text-slate-400 font-normal">Add & edit products</div>
+              </div>
+            </button>
+
+            <button
               onClick={() => onNavigate('quotation_edit', { company_code: 'kleanmax' })}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
                 currentPage === 'quotation_edit'
@@ -502,6 +532,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
               <div className="text-left">
                 <div>3. Past Records</div>
                 <div className="text-[10px] text-slate-400 font-normal">View, Word & PDF</div>
+              </div>
+            </button>
+
+            <button
+              onClick={() => onNavigate('cleantech_products')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                currentPage === 'cleantech_products'
+                  ? 'bg-slate-800 text-purple-400 border border-purple-400/30'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Layers className="w-4 h-4 text-purple-400" />
+              <div className="text-left">
+                <div>4. Products Directory</div>
+                <div className="text-[10px] text-slate-400 font-normal">Add & edit products</div>
               </div>
             </button>
 

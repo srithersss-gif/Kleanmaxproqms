@@ -262,6 +262,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-[10px] text-slate-500 font-normal">View preview, Word (.docx) & PDF</div>
                     </div>
                   </button>
+
+                  <button
+                    onClick={() => handleSubOptionClick('cleantech_products')}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-slate-800 hover:bg-amber-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <Layers className="w-4 h-4 text-amber-600 shrink-0" />
+                    <div>
+                      <div className="font-extrabold text-slate-900">Products Directory</div>
+                      <div className="text-[10px] text-slate-500 font-normal">Manage & edit products</div>
+                    </div>
+                  </button>
                 </div>
               )}
             </div>
@@ -326,6 +337,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-[10px] text-slate-500 font-normal">View preview, Word (.docx) & PDF</div>
                     </div>
                   </button>
+
+                  <button
+                    onClick={() => handleSubOptionClick('cleantech_products')}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-slate-800 hover:bg-emerald-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <Layers className="w-4 h-4 text-emerald-700 shrink-0" />
+                    <div>
+                      <div className="font-extrabold text-slate-900">Products Directory</div>
+                      <div className="text-[10px] text-slate-500 font-normal">Manage & edit products</div>
+                    </div>
+                  </button>
                 </div>
               )}
             </div>
@@ -388,6 +410,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <div>
                       <div className="font-extrabold text-slate-900">Past Records</div>
                       <div className="text-[10px] text-slate-500 font-normal">View preview, Word (.docx) & PDF</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => handleSubOptionClick('cleantech_products')}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <Layers className="w-4 h-4 text-[#1A5393] shrink-0" />
+                    <div>
+                      <div className="font-extrabold text-slate-900">Products Directory</div>
+                      <div className="text-[10px] text-slate-500 font-normal">Manage & edit products</div>
                     </div>
                   </button>
                 </div>
@@ -575,6 +608,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <FileText className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       <span>Past Records</span>
                     </button>
+                    <button onClick={() => handleSubOptionClick('cleantech_products')} className="w-full text-left p-2.5 rounded-lg hover:bg-amber-50 font-bold text-slate-800 flex items-center gap-2">
+                      <Layers className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      <span>Products Directory</span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -607,6 +644,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <FileText className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                       <span>Past Records</span>
                     </button>
+                    <button onClick={() => handleSubOptionClick('cleantech_products')} className="w-full text-left p-2.5 rounded-lg hover:bg-emerald-50 font-bold text-slate-800 flex items-center gap-2">
+                      <Layers className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>Products Directory</span>
+                    </button>
                   </div>
                 )}
               </div>
@@ -638,6 +679,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button onClick={() => handleSubOptionClick('uniquepainters_quotes')} className="w-full text-left p-2.5 rounded-lg hover:bg-blue-50 font-bold text-slate-800 flex items-center gap-2">
                       <FileText className="w-3.5 h-3.5 text-[#1A5393] shrink-0" />
                       <span>Past Records</span>
+                    </button>
+                    <button onClick={() => handleSubOptionClick('cleantech_products')} className="w-full text-left p-2.5 rounded-lg hover:bg-blue-50 font-bold text-slate-800 flex items-center gap-2">
+                      <Layers className="w-3.5 h-3.5 text-[#1A5393] shrink-0" />
+                      <span>Products Directory</span>
                     </button>
                   </div>
                 )}
