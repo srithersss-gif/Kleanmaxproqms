@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Customer, Service, User, CompanySetting } from '../services/types';
 import { api } from '../services/api';
 import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
+import { CustomerNamePicker } from '../components/quotation/CustomerNamePicker';
 import {
   Download, FileText, Printer, Save, CheckCircle2,
   Calendar, Layers, ShieldCheck, Sparkles, Plus, Trash2, ArrowLeft,
@@ -989,35 +990,38 @@ export const UniquePaintersGenerator: React.FC<UniquePaintersGeneratorProps> = (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 pb-4 border-b border-slate-200">
               {/* Left: Client Address */}
               <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black uppercase text-slate-900 tracking-wider">
-                    To :
-                  </span>
-                  {customerList.length > 0 && (
-                    <select
-                      value={selectedCustomerId}
-                      onChange={(e) => handleSelectCustomer(e.target.value)}
-                      className="text-[11px] font-bold border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer"
-                    >
-                      <option value="">Quick Pick Existing Client...</option>
-                      {customerList.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.company_name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
-
-                <div>
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Client / Company Name (e.g. TRUE NUTRITION)"
-                    className="w-full text-sm font-black text-slate-900 border border-slate-300 rounded-xl p-2.5 focus:ring-1 focus:ring-purple-500 uppercase tracking-wide bg-slate-50/50"
-                  />
-                </div>
+                <CustomerNamePicker
+                  label="To :"
+                  accent="purple"
+                  idPrefix="unp-cust-opt"
+                  customerList={customerList}
+                  selectedCustomerId={selectedCustomerId}
+                  customerName={customerName}
+                  addressLine1={addressLine1}
+                  addressLine2={addressLine2}
+                  contactPerson={contactPerson}
+                  phone={phone}
+                  gstin={gstin}
+                  onSelectCustomer={(c) => handleSelectCustomer(c.id)}
+                  onChangeName={(val) => {
+                    setCustomerName(val);
+                    setSelectedCustomerId('');
+                  }}
+                  onClearForNew={(prefill) => {
+                    setSelectedCustomerId('');
+                    setCustomerName(prefill);
+                    setAddressLine1('');
+                    setAddressLine2('');
+                    setContactPerson('');
+                    setPhone('');
+                    setGstin('');
+                  }}
+                  onCustomerCreated={(created) => {
+                    setCustomerList((prev) => [created, ...prev]);
+                    setSelectedCustomerId(created.id);
+                  }}
+                  onNotify={(msg) => setToastMsg(msg)}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <input

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { uploadImageToSupabase } from '../services/supabase';
 import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
+import { CustomerNamePicker } from '../components/quotation/CustomerNamePicker';
 
 export interface KleanmaxGeneratorProps {
   currentUser: User | null;
@@ -770,61 +771,36 @@ export const KleanmaxGenerator: React.FC<KleanmaxGeneratorProps> = ({
               <div>Business success</div>
             </div>
 
-            {/* Editable TO: Client Section (User: "in 1st page the to address should be edittable") */}
+            {/* Editable TO: Client Section */}
             <div className="pt-6 font-sans space-y-2 max-w-xl">
-              <div className="flex items-center justify-between">
-                <span className="font-extrabold text-xs uppercase tracking-wider text-slate-500">
-                  Client Details (Editable):
-                </span>
-                {/* Search existing customer */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setShowCustomerDropdown(!showCustomerDropdown)}
-                    className="text-[11px] font-bold text-lime-800 bg-lime-100 hover:bg-lime-200 px-2 py-0.5 rounded flex items-center gap-1 transition-colors"
-                  >
-                    <Search className="w-3 h-3" />
-                    <span>Search Saved Clients</span>
-                  </button>
-                  {showCustomerDropdown && (
-                    <div className="absolute right-0 mt-1 w-72 bg-white rounded-xl shadow-xl border border-slate-200 p-2 z-50">
-                      <input
-                        type="text"
-                        value={customerSearch}
-                        onChange={e => setCustomerSearch(e.target.value)}
-                        placeholder="Search client name..."
-                        className="w-full text-xs p-1.5 border border-slate-200 rounded-lg mb-2 focus:outline-none focus:border-lime-500"
-                      />
-                      <div className="max-h-48 overflow-y-auto space-y-1">
-                        {customers
-                          .filter(c => c.company_name.toLowerCase().includes(customerSearch.toLowerCase()))
-                          .map(c => (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => handleSelectCustomer(c)}
-                              className="w-full text-left text-xs p-1.5 hover:bg-lime-50 rounded font-semibold text-slate-800 flex items-center justify-between"
-                            >
-                              <span>{c.company_name}</span>
-                              <span className="text-[10px] text-slate-400">{c.billing_city}</span>
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="font-black text-base text-black">TO:</span>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={e => setCustomerName(e.target.value.toUpperCase())}
-                  placeholder="SRI CHANDAAN LOGISTICS"
-                  className="flex-1 font-black text-base text-black bg-lime-50/50 border border-lime-300 focus:bg-white focus:border-lime-600 rounded px-2.5 py-1 focus:outline-none uppercase"
-                />
-              </div>
+              <CustomerNamePicker
+                label="TO:"
+                accent="lime"
+                idPrefix="km-cust-opt"
+                customerList={customers}
+                selectedCustomerId={customers.find((c) => c.company_name.toLowerCase() === customerName.trim().toLowerCase())?.id || ''}
+                customerName={customerName}
+                addressLine1={addressLine1}
+                addressLine2={addressLine2}
+                contactPerson={attentionPerson}
+                phone={clientPhone}
+                gstin={clientGstin}
+                onSelectCustomer={(c) => handleSelectCustomer(c)}
+                onChangeName={(val) => setCustomerName(val.toUpperCase())}
+                onClearForNew={(prefill) => {
+                  setCustomerName(prefill.toUpperCase());
+                  setAddressLine1('');
+                  setAddressLine2('');
+                  setAttentionPerson('');
+                  setClientPhone('');
+                  setClientGstin('');
+                }}
+                onCustomerCreated={(created) => {
+                  setCustomers((prev) => [created, ...prev]);
+                  setCustomerName(created.company_name);
+                }}
+                onNotify={(msg) => setSuccessMessage(msg)}
+              />
 
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-xs text-slate-600 w-8">ADDR:</span>

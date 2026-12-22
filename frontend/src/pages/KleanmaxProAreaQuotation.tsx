@@ -9,6 +9,9 @@ import {
 } from 'lucide-react';
 import { uploadImageToSupabase } from '../services/supabase';
 import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
+import { CustomerNamePicker } from '../components/quotation/CustomerNamePicker';
+import { ProductNamePicker } from '../components/quotation/ProductNamePicker';
+import { getHiddenProductCodes } from '../data/defaultProducts';
 
 
 interface QuotationProductItem {
@@ -399,8 +402,13 @@ Recovery / Dirty Water Tank: 100 L`,
       if (comp?.signatory_designation) setSignatoryDesignation(comp.signatory_designation);
 
       // Merge backend services with default machines, keeping RB-800 & RB-650 prioritized at top
+      const hiddenCodes = getHiddenProductCodes();
       const combinedMap = new Map<string, Service>();
-      (DEFAULT_KLEANMAXPRO_PRODUCTS as Service[]).forEach((p) => combinedMap.set(p.service_code, p));
+      (DEFAULT_KLEANMAXPRO_PRODUCTS as Service[]).forEach((p) => {
+        if (p.service_code && !hiddenCodes.has(p.service_code.toUpperCase())) {
+          combinedMap.set(p.service_code, p);
+        }
+      });
       if (Array.isArray(services) && services.length > 0) {
         services.forEach((s) => combinedMap.set(s.service_code, s));
       }
@@ -1160,35 +1168,40 @@ Recovery / Dirty Water Tank: 100 L`,
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 pb-4 border-b border-slate-200">
             {/* Left: Client Address ("TO :-") */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase text-slate-900 tracking-wider">
-                  TO :-
-                </span>
-                {customerList.length > 0 && (
-                  <select
-                    value={selectedCustomerId}
-                    onChange={(e) => handleSelectCustomer(e.target.value)}
-                    className="text-[11px] font-bold border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    <option value="">Quick Pick Existing Client...</option>
-                    {customerList.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.company_name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              <div>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Client / Company Name (e.g. ABANS FACILITY)"
-                  className="w-full text-sm font-black text-slate-900 border border-slate-300 rounded-xl p-2.5 focus:ring-1 focus:ring-amber-500 uppercase tracking-wide bg-slate-50/50"
-                />
-              </div>
+              <CustomerNamePicker
+                label="TO :-"
+                accent="amber"
+                idPrefix="kmp-cust-opt"
+                customerList={customerList}
+                selectedCustomerId={selectedCustomerId}
+                customerName={customerName}
+                addressLine1={addressLine1}
+                addressLine2={addressLine2}
+                contactPerson={contactPerson}
+                phone={phone}
+                email={email}
+                gstin={gstin}
+                onSelectCustomer={(c) => handleSelectCustomer(c.id)}
+                onChangeName={(val) => {
+                  setCustomerName(val);
+                  setSelectedCustomerId('');
+                }}
+                onClearForNew={(prefill) => {
+                  setSelectedCustomerId('');
+                  setCustomerName(prefill);
+                  setAddressLine1('');
+                  setAddressLine2('');
+                  setContactPerson('');
+                  setPhone('');
+                  setEmail('');
+                  setGstin('');
+                }}
+                onCustomerCreated={(created) => {
+                  setCustomerList((prev) => [created, ...prev]);
+                  setSelectedCustomerId(created.id);
+                }}
+                onNotify={(msg) => setToastMsg(msg)}
+              />
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <input
@@ -1536,38 +1549,25 @@ Recovery / Dirty Water Tank: 100 L`,
 
                       {/* Description & Technical Specifications */}
                       <td className="py-4 px-3 align-top space-y-2">
-                        {/* Quick Switch / Select Machine Option */}
-                        <div>
-                          <select
-                            aria-label="Select machine from catalogue"
-                            className="w-full text-[11px] font-bold text-slate-800 bg-amber-50 hover:bg-amber-100/70 border border-amber-300 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (val) {
-                                const prod = availableProducts.find(p => p.id === val);
-                                if (prod) handleSelectProductForRow(item.id, prod);
-                              }
-                            }}
-                            defaultValue=""
-                          >
-                            <option value="" disabled>-- Quick Select Machine Option from Catalogue --</option>
-                            {availableProducts.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.service_name} ({p.service_code}) - ₹{Number(p.standard_rate || 0).toLocaleString('en-IN')}/{p.default_uom || 'NOS'}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <input
-                            type="text"
-                            value={item.item_name}
-                            onChange={(e) => handleUpdateItem(item.id, 'item_name', e.target.value)}
-                            className="w-full font-black text-xs md:text-sm text-slate-900 border border-slate-300 rounded-xl p-2 focus:ring-1 focus:ring-amber-500 uppercase tracking-wide bg-slate-50/40"
-                            placeholder="Machine Name / Title"
-                          />
-                        </div>
+                        <ProductNamePicker
+                          rowId={item.id}
+                          companyCode="kleanmaxpro"
+                          accent="amber"
+                          value={item.item_name}
+                          description={item.description}
+                          uom={item.uom}
+                          rate={item.rate}
+                          imageUrl={item.image_url}
+                          availableProducts={availableProducts}
+                          placeholder="Type to search machine / product..."
+                          onChangeValue={(val) => handleUpdateItem(item.id, 'item_name', val)}
+                          onSelectProduct={(prod) => handleSelectProductForRow(item.id, prod)}
+                          onProductCreated={(created) => {
+                            setAvailableProducts((prev) => [created, ...prev.filter((p) => p.service_code !== created.service_code)]);
+                            setSearchResults((prev) => [created, ...prev.filter((p) => p.service_code !== created.service_code)]);
+                          }}
+                          onNotify={(msg) => setToastMsg(msg)}
+                        />
 
                         {/* Technical Specifications Textarea */}
                         <div>
