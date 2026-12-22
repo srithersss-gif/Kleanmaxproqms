@@ -6,7 +6,7 @@ import {
   FileText, Download, Eye, Save, Sparkles, Plus, Trash2,
   RefreshCw, CheckCircle2, ArrowLeft, Search, Check,
   ShieldCheck, Lock, X, Layers, Edit3, Building, Printer,
-  Upload, Image as ImageIcon
+  Upload, Image as ImageIcon, ChevronDown
 } from 'lucide-react';
 
 export interface CleantechGeneratorProps {
@@ -313,6 +313,10 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
 
   // Customers & Company Setting
   const [customerList, setCustomerList] = useState<Customer[]>([]);
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState<boolean>(false);
+  const [isAddingNewCustomer, setIsAddingNewCustomer] = useState<boolean>(false);
+  const [savingCustomer, setSavingCustomer] = useState<boolean>(false);
+  const customerContainerRef = useRef<HTMLDivElement>(null);
   const [company, setCompany] = useState<CompanySetting | null>(null);
 
   // Directly Editable Company, Bank & Signatory Details
@@ -347,6 +351,9 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
     const handleClickOutside = (event: MouseEvent) => {
       if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
         setSearchDropdownOpen(false);
+      }
+      if (customerContainerRef.current && !customerContainerRef.current.contains(event.target as Node)) {
+        setCustomerDropdownOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -561,18 +568,90 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
     setQuotationTitle(opt);
   };
 
-  // Handle customer quick pick
+  // Filter existing customers as user types in the TO name box
+  const filteredCustomers = customerList.filter((c) => {
+    const q = customerName.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (c.company_name || '').toLowerCase().includes(q) ||
+      (c.contact_person || '').toLowerCase().includes(q) ||
+      (c.phone || '').toLowerCase().includes(q) ||
+      (c.billing_address_line1 || '').toLowerCase().includes(q)
+    );
+  });
+
+  // Handle customer quick pick from searchable dropdown
   const handleSelectCustomer = (custId: string) => {
     setSelectedCustomerId(custId);
     const found = customerList.find((c) => c.id === custId);
     if (found) {
       setCustomerName(found.company_name);
-      setAddressLine1(found.billing_address_line1 || '');
+      setAddressLine1(found.billing_address_line1 === '-' ? '' : (found.billing_address_line1 || ''));
       setAddressLine2(`${found.billing_city || ''} ${found.billing_pincode ? `- ${found.billing_pincode}` : ''}`.trim());
-      setContactPerson(found.contact_person || 'Facility Head');
+      setContactPerson(found.contact_person || '');
       setPhone(found.phone || '');
       setEmail(found.email || '');
       setGstin(found.gstin || '');
+    }
+    setCustomerDropdownOpen(false);
+    setIsAddingNewCustomer(false);
+  };
+
+  // Switch to Add New Customer mode (+ button)
+  const handleStartAddNewCustomer = (prefillName: string = '') => {
+    setIsAddingNewCustomer(true);
+    setCustomerDropdownOpen(false);
+    setSelectedCustomerId('');
+    setCustomerName(prefillName);
+    setAddressLine1('');
+    setAddressLine2('');
+    setContactPerson('');
+    setPhone('');
+    setEmail('');
+    setGstin('');
+  };
+
+  // Save new customer directly to DB so it appears in the searchable dropdown immediately
+  const handleSaveNewCustomer = async () => {
+    const trimmedName = customerName.trim();
+    if (!trimmedName) {
+      alert('Please enter a client / company name before saving.');
+      return;
+    }
+    const existing = customerList.find(
+      (c) => c.company_name.toLowerCase().trim() === trimmedName.toLowerCase()
+    );
+    if (existing) {
+      handleSelectCustomer(existing.id);
+      setToastMsg(`Customer "${existing.company_name}" already exists and has been selected.`);
+      return;
+    }
+    setSavingCustomer(true);
+    try {
+      const newCust = await api.customers.create({
+        company_name: trimmedName,
+        billing_address_line1: addressLine1.trim() || '-',
+        billing_address_line2: addressLine2.trim() || undefined,
+        contact_person: contactPerson.trim() || undefined,
+        phone: phone.trim() || '',
+        email: email.trim() || undefined,
+        gstin: gstin.trim() || undefined,
+        billing_city: addressLine2.trim() || '',
+        billing_state: 'Tamil Nadu',
+        billing_state_code: '33',
+        billing_pincode: '',
+        is_active: true,
+      });
+      setCustomerList((prev) => [newCust, ...prev]);
+      setSelectedCustomerId(newCust.id);
+      setIsAddingNewCustomer(false);
+      setCustomerDropdownOpen(false);
+      setToastMsg(`New customer "${newCust.company_name}" saved and added to dropdown!`);
+    } catch (err: any) {
+      console.error('Failed to save new customer:', err);
+      alert(err.message || 'Failed to save new customer.');
+    } finally {
+      setSavingCustomer(false);
     }
   };
 
@@ -774,8 +853,10 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
         targetCustId = newCust.id;
         setCustomerList(prev => [...prev, newCust]);
         setSelectedCustomerId(newCust.id);
+        setIsAddingNewCustomer(false);
       } else {
         setSelectedCustomerId(targetCustId);
+        setIsAddingNewCustomer(false);
       }
 
       // Convert items to payload
@@ -1148,35 +1229,146 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
           {/* 3. Metadata & "To :" Client Address Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 pb-4 border-b border-slate-200">
             {/* Left: Client Address ("To :") */}
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase text-slate-900 tracking-wider">
-                  To :
-                </span>
-                {customerList.length > 0 && (
-                  <select
-                    value={selectedCustomerId}
-                    onChange={(e) => handleSelectCustomer(e.target.value)}
-                    className="text-[11px] font-bold border border-slate-200 rounded-lg px-2 py-1 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer"
-                  >
-                    <option value="">Quick Pick Existing Client...</option>
-                    {customerList.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.company_name}
-                      </option>
-                    ))}
-                  </select>
-                )}
+            <div className="space-y-2.5" ref={customerContainerRef}>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-black uppercase text-slate-900 tracking-wider">
+                    To :
+                  </span>
+                  {isAddingNewCustomer && (
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 border border-teal-300">
+                      New Customer
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {isAddingNewCustomer ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleSaveNewCustomer}
+                        disabled={savingCustomer}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-lg bg-teal-600 hover:bg-teal-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-60"
+                        title="Save new customer to database"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        <span>{savingCustomer ? 'Saving...' : 'Save Customer'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsAddingNewCustomer(false);
+                          setCustomerDropdownOpen(false);
+                        }}
+                        className="inline-flex items-center justify-center p-1 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 rounded-lg transition-colors cursor-pointer"
+                        title="Cancel adding new customer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleStartAddNewCustomer('')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-lg bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white border border-teal-300 hover:border-teal-600 transition-colors cursor-pointer"
+                      title="Add new customer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Customer</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
-              <div>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Client / Company Name (e.g. UNIQUE SOLUTIONS)"
-                  className="w-full text-sm font-black text-slate-900 border border-slate-300 rounded-xl p-2.5 focus:ring-1 focus:ring-teal-500 uppercase tracking-wide bg-slate-50/50"
-                />
+              <div className="relative">
+                <div className="relative flex items-center">
+                  <input
+                    type="text"
+                    value={customerName}
+                    onFocus={() => {
+                      if (!isAddingNewCustomer) setCustomerDropdownOpen(true);
+                    }}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setCustomerName(val);
+                      if (!isAddingNewCustomer) {
+                        setSelectedCustomerId('');
+                        setCustomerDropdownOpen(true);
+                      }
+                    }}
+                    placeholder={
+                      isAddingNewCustomer
+                        ? 'Enter New Client / Company Name'
+                        : 'Type to search customer (e.g. Google)...'
+                    }
+                    className={`w-full text-sm font-black text-slate-900 border rounded-xl p-2.5 pr-9 focus:ring-1 focus:ring-teal-500 uppercase tracking-wide ${
+                      isAddingNewCustomer
+                        ? 'border-teal-400 bg-teal-50/30'
+                        : 'border-slate-300 bg-slate-50/50'
+                    }`}
+                  />
+                  {!isAddingNewCustomer && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomerDropdownOpen((prev) => !prev)}
+                      className="absolute right-2.5 text-slate-500 hover:text-teal-700 p-1 rounded cursor-pointer"
+                      title="Show customers dropdown"
+                      tabIndex={-1}
+                    >
+                      <ChevronDown className={`w-4 h-4 transition-transform ${customerDropdownOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                  )}
+                </div>
+
+                {!isAddingNewCustomer && customerDropdownOpen && (
+                  <div className="absolute z-40 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl divide-y divide-slate-100">
+                    {filteredCustomers.length > 0 ? (
+                      filteredCustomers.map((c) => {
+                        const isSelected = c.id === selectedCustomerId;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => handleSelectCustomer(c.id)}
+                            className={`w-full text-left px-3 py-2 hover:bg-teal-50 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                              isSelected ? 'bg-teal-50/80' : ''
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-black text-slate-900 uppercase truncate">
+                                {c.company_name}
+                              </div>
+                              {(c.billing_address_line1 && c.billing_address_line1 !== '-') || c.phone ? (
+                                <div className="text-[10px] text-slate-500 truncate">
+                                  {[
+                                    c.billing_address_line1 && c.billing_address_line1 !== '-' ? c.billing_address_line1 : '',
+                                    c.phone || '',
+                                  ].filter(Boolean).join(' • ')}
+                                </div>
+                              ) : null}
+                            </div>
+                            {isSelected && <Check className="w-3.5 h-3.5 text-teal-600 shrink-0" />}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <div className="p-3 text-center space-y-2">
+                        <div className="text-[11px] font-bold text-slate-500">
+                          No customer matching &quot;{customerName}&quot;
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleStartAddNewCustomer(customerName)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-lg bg-teal-600 hover:bg-teal-700 text-white cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add &quot;{customerName.trim() || 'New'}&quot; as New Customer</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
