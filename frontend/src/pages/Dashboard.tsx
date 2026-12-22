@@ -349,7 +349,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {/* Card 1: Manage 4 Companies */}
           <div className="group relative bg-white rounded-2xl border-t-4 border-t-amber-500 border-x border-b border-slate-200 hover:border-amber-400/80 shadow-xs hover:shadow-xl transition-all duration-300 p-5 flex flex-col justify-between">
             <div>
@@ -526,6 +526,67 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <div className="flex items-center gap-2 min-w-0">
                     <Layers className="w-3.5 h-3.5 text-slate-400 group-hover/btn:text-slate-700 shrink-0" />
                     <span className="truncate">Master Services Catalogue</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover/btn:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 4: Products */}
+          <div className="group relative bg-white rounded-2xl border-t-4 border-t-teal-600 border-x border-b border-slate-200 hover:border-teal-400/80 shadow-xs hover:shadow-xl transition-all duration-300 p-5 flex flex-col justify-between">
+            <div>
+              {/* Header: Title & Shortcut Link */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3
+                    onClick={() => onNavigate('cleantech_products')}
+                    className="text-lg font-black text-slate-900 hover:text-teal-600 transition-colors cursor-pointer tracking-tight truncate"
+                  >
+                    Products
+                  </h3>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-teal-600 shrink-0" />
+                    <span className="text-[11px] font-bold text-teal-800 uppercase tracking-wider truncate">
+                      Products Directory & Images
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('cleantech_products')}
+                  className="w-8 h-8 rounded-xl bg-slate-50 hover:bg-teal-100/70 border border-slate-200/80 text-slate-500 hover:text-teal-700 flex items-center justify-center shrink-0 transition-colors cursor-pointer shadow-2xs"
+                  title="Open Products Directory"
+                >
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Clean hairline divider */}
+              <div className="border-t border-slate-100 my-4" />
+
+              {/* Options */}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('cleantech_products')}
+                  className="w-full text-left font-black text-xs text-white bg-teal-600 hover:bg-teal-700 px-3.5 py-2.5 rounded-xl transition-all flex items-center justify-between cursor-pointer shadow-xs active:scale-98 group/btn"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Layers className="w-4 h-4 text-white shrink-0" />
+                    <span className="truncate">Open Products Directory</span>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-white group-hover/btn:translate-x-0.5 transition-transform shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onNavigate('cleantech_products')}
+                  className="w-full text-left font-bold text-xs text-slate-700 hover:text-slate-950 bg-slate-50 hover:bg-slate-100 border border-slate-200/80 hover:border-slate-300 px-3.5 py-2.5 rounded-xl transition-all flex items-center justify-between cursor-pointer active:scale-98 group/btn"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Plus className="w-3.5 h-3.5 text-slate-400 group-hover/btn:text-slate-700 shrink-0" />
+                    <span className="truncate">Add / Edit Products & Images</span>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover/btn:translate-x-0.5 transition-transform shrink-0" />
                 </button>

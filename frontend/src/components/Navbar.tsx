@@ -187,6 +187,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <div className="text-[10px] text-slate-500 font-normal">Global proposals across all 4 firms</div>
                     </div>
                   </button>
+
+                  <button
+                    onClick={() => handleSubOptionClick('cleantech_products')}
+                    className="w-full text-left px-3 py-2 text-xs font-bold text-slate-800 hover:bg-teal-50 rounded-xl flex items-center gap-2.5 transition-colors cursor-pointer"
+                  >
+                    <Layers className="w-4 h-4 text-teal-600 shrink-0" />
+                    <div>
+                      <div className="font-extrabold text-slate-900">Products</div>
+                      <div className="text-[10px] text-slate-500 font-normal">All products, rates & images</div>
+                    </div>
+                  </button>
                 </div>
               )}
             </div>
@@ -527,6 +538,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <button onClick={() => handleSubOptionClick('quotations')} className="w-full text-left p-2.5 rounded-lg hover:bg-slate-50 font-bold text-slate-800 flex items-center gap-2">
                       <FileText className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                       <span>All Past Records & Audit</span>
+                    </button>
+                    <button onClick={() => handleSubOptionClick('cleantech_products')} className="w-full text-left p-2.5 rounded-lg hover:bg-slate-50 font-bold text-slate-800 flex items-center gap-2">
+                      <Layers className="w-3.5 h-3.5 text-teal-500 shrink-0" />
+                      <span>Products</span>
                     </button>
                   </div>
                 )}

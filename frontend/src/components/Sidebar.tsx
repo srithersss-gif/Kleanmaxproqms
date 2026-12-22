@@ -291,6 +291,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
                 <div className="text-[10px] text-slate-400 font-normal">Consolidated Records</div>
               </div>
             </button>
+
+            <button
+              onClick={() => onNavigate('cleantech_products')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                currentPage === 'cleantech_products'
+                  ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Layers className="w-4 h-4 text-teal-400" />
+              <div className="text-left">
+                <div>Products</div>
+                <div className="text-[10px] text-slate-400 font-normal">Products Directory</div>
+              </div>
+            </button>
           </div>
         ) : currentWorkspace === 'kleanmaxpro' ? (
           /* ================= KLEANMAX PRO DEDICATED PAGES ================= */
