@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Service, User } from '../services/types';
 import { api } from '../services/api';
 import { uploadImageToSupabase } from '../services/supabase';
+import { DEFAULT_CLEANTECH_PRODUCTS, ALL_DEFAULT_PRODUCTS } from '../data/defaultProducts';
 import {
   Package, Plus, Search, Edit2, X, Upload, Image as ImageIcon,
   ArrowLeft, CheckCircle2, RefreshCw, Trash2, Layers
@@ -30,6 +31,7 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
   const [scopeFilter, setScopeFilter] = useState<'all' | 'cleantech'>('all');
   const [imageFilter, setImageFilter] = useState<'all' | 'with_image' | 'without_image'>('all');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Add / Edit Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -55,14 +57,31 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
 
   const loadProducts = async () => {
     setLoading(true);
+    setLoadError(null);
+
+    const defaults = scopeFilter === 'cleantech'
+      ? (DEFAULT_CLEANTECH_PRODUCTS as Service[])
+      : ALL_DEFAULT_PRODUCTS;
+
+    const mergedMap = new Map<string, Service>();
+    defaults.forEach((p) => {
+      if (p.service_code) mergedMap.set(p.service_code.toUpperCase(), p);
+    });
+
     try {
       const data = await api.services.list(
         scopeFilter === 'cleantech' ? { company_code: 'cleantech' } : {}
       );
-      setProducts(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error('Failed to load products directory:', err);
-      setProducts([]);
+      if (Array.isArray(data)) {
+        data.forEach((s) => {
+          if (s.service_code) mergedMap.set(s.service_code.toUpperCase(), s);
+        });
+      }
+      setProducts(Array.from(mergedMap.values()));
+    } catch (err: any) {
+      console.error('Failed to load products directory from API:', err);
+      setLoadError(err?.message || 'Could not load database products; showing default catalogue products.');
+      setProducts(Array.from(mergedMap.values()));
     } finally {
       setLoading(false);
     }
@@ -151,12 +170,13 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
         is_active: true,
       };
 
-      if (editingProduct) {
+      const isSeedItem = editingProduct && typeof editingProduct.id === 'string' && editingProduct.id.endsWith('-seed');
+      if (editingProduct && !isSeedItem) {
         await api.services.update(editingProduct.id, payload);
         showToast(`Updated "${payload.service_name}" in Products Directory.`);
       } else {
         await api.services.create(payload);
-        showToast(`Added "${payload.service_name}" to Products Directory.`);
+        showToast(`Saved "${payload.service_name}" to Products Directory.`);
       }
       setModalOpen(false);
       loadProducts();
@@ -239,6 +259,13 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
             <span>{toastMsg}</span>
           </div>
           <button onClick={() => setToastMsg(null)} className="text-slate-400 hover:text-slate-600 font-bold">×</button>
+        </div>
+      )}
+
+      {loadError && (
+        <div className="p-3 bg-amber-50 border border-amber-300 text-amber-900 rounded-xl text-xs font-bold flex items-center justify-between shadow-xs">
+          <span>{loadError}</span>
+          <button onClick={() => setLoadError(null)} className="text-amber-600 hover:text-amber-900 font-bold">×</button>
         </div>
       )}
 

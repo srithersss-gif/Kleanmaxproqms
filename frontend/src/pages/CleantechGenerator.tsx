@@ -3,6 +3,7 @@ import { Customer, Service, CompanySetting, User } from '../services/types';
 import { api } from '../services/api';
 import { uploadImageToSupabase } from '../services/supabase';
 import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
+import { DEFAULT_CLEANTECH_PRODUCTS, ALL_DEFAULT_PRODUCTS } from '../data/defaultProducts';
 import {
   FileText, Download, Eye, Save, Sparkles, Plus, Trash2,
   RefreshCw, CheckCircle2, ArrowLeft, Search, Check,
@@ -99,119 +100,7 @@ export const fromISODate = (isoStr: string): string => {
   return isoStr;
 };
 
-// Default Cleantech products/spares for instant dropdown matching the PDF
-const DEFAULT_CLEANTECH_PRODUCTS: Partial<Service>[] = [
-  {
-    id: 'cts-hose-seed',
-    service_code: 'CTS-SP-HOSE',
-    service_name: 'HOSE (30L/70L VACUUM)',
-    category: 'spare_parts',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 1400.0,
-    is_active: true,
-    description: 'Flexible heavy-duty suction hose with machine and cuff connectors',
-  },
-  {
-    id: 'cts-filter-seed',
-    service_code: 'CTS-SP-FILTER',
-    service_name: 'FITER BAG (DUST COLLECTOR)',
-    category: 'spare_parts',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 1100.0,
-    is_active: true,
-    description: 'High efficiency washable dust filter bag for 30L/70L vacuums',
-  },
-  {
-    id: 'cts-pipe-seed',
-    service_code: 'CTS-SP-PIPE',
-    service_name: 'STEEL PIPE (EXTENSION WAND)',
-    category: 'spare_parts',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 1870.0,
-    is_active: true,
-    description: 'Two-piece chrome-plated steel suction wand rod',
-  },
-  {
-    id: 'cts-wettool-seed',
-    service_code: 'CTS-SP-WETTOOL',
-    service_name: 'WET TOOL (SQUEEGEE NOZZLE)',
-    category: 'spare_parts',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 1400.0,
-    is_active: true,
-    description: 'Heavy-duty floor squeegee tool with replaceable rubber blades',
-  },
-  {
-    id: 'cts-drytool-seed',
-    service_code: 'CTS-SP-DRYTOOL',
-    service_name: 'DRY TOOL (FLOOR BRUSH NOZZLE)',
-    category: 'spare_parts',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 1490.0,
-    is_active: true,
-    description: 'Wide dry floor brush nozzle tool for industrial dust pickup',
-  },
-  {
-    id: 'cts-motor-seed',
-    service_code: 'CTS-SP-MOTOR',
-    service_name: 'VACUUM SUCTION MOTOR 1200W/1400W',
-    category: 'spare_parts',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 3800.0,
-    is_active: true,
-    description: 'Single-phase bypass copper winding vacuum suction motor',
-  },
-  {
-    id: 'cts-overhaul-seed',
-    service_code: 'CTS-SRV-OVERHAUL',
-    service_name: 'VACUUM CLEANER COMPLETE SERVICE & OVERHAUL',
-    category: 'repair_service',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 1200.0,
-    is_active: true,
-    description: 'Labor charges for comprehensive electrical & mechanical servicing',
-  },
-  {
-    id: 'cts-solar-wash-seed',
-    service_code: 'CTS-SOLAR-WASH',
-    service_name: 'DE-IONIZED ROBOTIC SOLAR PANEL ARRAY WASH & DUSTING',
-    category: 'cleaning',
-    company_code: 'cleantech',
-    default_uom: 'NOS',
-    standard_rate: 45.0,
-    is_active: true,
-    description: 'Robotic automated pure water solar washing maximizing yield',
-  },
-  {
-    id: 'cts-fac-glass-seed',
-    service_code: 'CTS-FAC-GLASS',
-    service_name: 'HIGH-RISE GLASS FACADE & CURTAIN WALL CRADLE CLEANING',
-    category: 'cleaning',
-    company_code: 'cleantech',
-    default_uom: 'SQ_FT',
-    standard_rate: 6.5,
-    is_active: true,
-    description: 'BMU cradle and rope access architectural glass facade maintenance',
-  },
-  {
-    id: 'cts-amc-seed',
-    service_code: 'CTS-AMC-FACILITY',
-    service_name: 'COMPREHENSIVE FACILITY ANNUAL MAINTENANCE CONTRACT (AMC)',
-    category: 'amc',
-    company_code: 'cleantech',
-    default_uom: 'MONTHS',
-    standard_rate: 22000.0,
-    is_active: true,
-    description: 'Scheduled preventive maintenance and 24x7 emergency service SLA',
-  },
-];
+// Default Cleantech products are imported from ../data/defaultProducts
 
 export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
   currentUser,
@@ -406,14 +295,14 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
         if (comp.signatory_designation) setSignatoryDesignation(comp.signatory_designation);
       }
 
-      // Merge backend services with default products & all machines
+      // Merge backend services with shared default products & all machines
       const combinedMap = new Map<string, Service>();
-      (DEFAULT_CLEANTECH_PRODUCTS as Service[]).forEach((p) => combinedMap.set(p.service_code, p));
+      ALL_DEFAULT_PRODUCTS.forEach((p) => combinedMap.set(p.service_code.toUpperCase(), p));
       if (Array.isArray(allServices) && allServices.length > 0) {
-        allServices.forEach((s) => combinedMap.set(s.service_code, s));
+        allServices.forEach((s) => combinedMap.set(s.service_code.toUpperCase(), s));
       }
       if (Array.isArray(services) && services.length > 0) {
-        services.forEach((s) => combinedMap.set(s.service_code, s));
+        services.forEach((s) => combinedMap.set(s.service_code.toUpperCase(), s));
       }
       const combinedList = Array.from(combinedMap.values());
       setAvailableProducts(combinedList);
