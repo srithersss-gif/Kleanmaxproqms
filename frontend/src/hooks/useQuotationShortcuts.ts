@@ -5,6 +5,7 @@ export interface QuotationShortcutHandlers {
   onPrint?: () => void | Promise<any>;
   onDownloadPdf?: () => void | Promise<any>;
   onDownloadDocx?: () => void | Promise<any>;
+  onAddCustomLine?: () => void;
 }
 
 /**
@@ -13,6 +14,7 @@ export interface QuotationShortcutHandlers {
  * - Ctrl/Cmd + P: Print quotation
  * - Ctrl/Cmd + D: Download PDF
  * - Ctrl/Cmd + Shift + D: Download Word (.docx)
+ * - Ctrl/Cmd + N: Add new blank custom line item
  *
  * Native editing shortcuts (Ctrl/Cmd + C, X, V, A, Z, Y) are intentionally
  * left untouched so copy/cut/paste/select-all/undo/redo always work normally.
@@ -44,6 +46,9 @@ export function useQuotationShortcuts(handlers: QuotationShortcutHandlers) {
       } else if (key === 'd' && !e.shiftKey && handlersRef.current.onDownloadPdf) {
         e.preventDefault();
         handlersRef.current.onDownloadPdf();
+      } else if (key === 'n' && !e.shiftKey && handlersRef.current.onAddCustomLine) {
+        e.preventDefault();
+        handlersRef.current.onAddCustomLine();
       }
     };
 

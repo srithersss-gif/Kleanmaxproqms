@@ -637,13 +637,13 @@ Recovery / Dirty Water Tank: 100 L`,
   const handleAddCustomItem = () => {
     const newItem: QuotationProductItem = {
       id: `item_${Date.now()}`,
-      item_name: 'NEW CLEANING EQUIPMENT',
-      image_url: '/products/rb800.png',
-      description: 'Technical specifications, power rating, brush size & tank capacity',
+      item_name: '',
+      image_url: '',
+      description: '',
       days: 1,
       uom: 'NOS',
-      rate: 15000.00,
-      amount: 15000.00,
+      rate: 0,
+      amount: 0,
     };
     setItems((prev) => [...prev, newItem]);
   };
@@ -963,6 +963,7 @@ Recovery / Dirty Water Tank: 100 L`,
     onPrint: handlePrint,
     onDownloadPdf: handleDownloadPdf,
     onDownloadDocx: handleDownloadDocx,
+    onAddCustomLine: handleAddCustomItem,
   });
 
   return (

@@ -690,18 +690,18 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
     setToastMsg(`Added "${prod.service_name}" to quotation table.`);
   };
 
-  // Add custom blank item
+  // Add custom blank item (empty, no sample prefill)
   const handleAddCustomItem = () => {
     const newItem: CleantechItem = {
       id: `item_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
       is_header: false,
-      item_name: 'NEW CLEANING MACHINE / SPARE PART',
-      image_url: '/products/rb800.png',
-      description: 'Technical specifications, power rating, brush size & tank capacity',
+      item_name: '',
+      image_url: '',
+      description: '',
       qty: 1,
       uom: 'NOS',
-      rate: 15000.0,
-      total: 15000.0,
+      rate: 0,
+      total: 0,
     };
     setItems((prev) => [...prev, newItem]);
   };
@@ -1008,6 +1008,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
     onPrint: handlePrint,
     onDownloadPdf: handleDownloadPdf,
     onDownloadDocx: handleDownloadDocx,
+    onAddCustomLine: handleAddCustomItem,
   });
 
   return (
@@ -2098,7 +2099,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                   className="px-3 py-2 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs border border-slate-300 rounded-xl shadow-xs flex items-center gap-1 transition-all active:scale-95 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5 text-slate-500" />
-                  <span>+ Custom Line</span>
+                  <span>+ Custom Line (Ctrl+N)</span>
                 </button>
                 <button
                   type="button"
@@ -2913,7 +2914,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                   className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5 text-teal-400" />
-                  <span>+ Custom Line</span>
+                  <span>+ Custom Line (Ctrl+N)</span>
                 </button>
                 <button
                   type="button"
