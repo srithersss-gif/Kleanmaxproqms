@@ -5,7 +5,7 @@ import {
   FileText, Search, PlusCircle, Filter, Eye, Printer, Download,
   CheckCircle2, Send, RotateCcw, AlertTriangle, ChevronRight, X,
   Wrench, ShoppingCart, Layers, Edit, Archive, FolderArchive, ShieldAlert,
-  Check, Lock, ShieldCheck, CheckSquare, Square
+  Check, Lock, ShieldCheck, CheckSquare, Square, Calendar
 } from 'lucide-react';
 
 interface QuotationsListProps {
@@ -56,6 +56,9 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
   });
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week' | 'month' | 'custom'>('all');
+  const [fromDate, setFromDate] = useState<string>('');
+  const [toDate, setToDate] = useState<string>('');
   const [brandFilter, setBrandFilter] = useState<'all' | 'kleanmaxpro' | 'kleanmax' | 'uniquepainters' | 'cleantech'>(defaultBrandFilter);
   const [viewMode, setViewMode] = useState<'active' | 'archived'>('active');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -68,6 +71,9 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
     setBrandFilter(defaultBrandFilter);
     setViewMode('active');
     setStatusFilter('all');
+    setDateFilter('all');
+    setFromDate('');
+    setToDate('');
     setSearchTerm('');
     setSelectedIds([]);
   }, [defaultBrandFilter]);
@@ -232,6 +238,48 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
         return false;
       }
     }
+
+    // 4. Date filter (All / Today / Current Week / Current Month / Custom Range)
+    if (dateFilter !== 'all') {
+      const rawDate = (q.quotation_date || '').toString().slice(0, 10);
+      if (!rawDate) return false;
+      const qDate = new Date(`${rawDate}T00:00:00`);
+      if (isNaN(qDate.getTime())) return false;
+
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+      if (dateFilter === 'today') {
+        if (qDate < todayStart || qDate > todayEnd) return false;
+      } else if (dateFilter === 'week') {
+        // Current week: Monday to Sunday
+        const dayOfWeek = (todayStart.getDay() + 6) % 7;
+        const weekStart = new Date(todayStart);
+        weekStart.setDate(todayStart.getDate() - dayOfWeek);
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekStart.getDate() + 6);
+        weekEnd.setHours(23, 59, 59, 999);
+        if (qDate < weekStart || qDate > weekEnd) return false;
+      } else if (dateFilter === 'month') {
+        if (
+          qDate.getFullYear() !== now.getFullYear() ||
+          qDate.getMonth() !== now.getMonth()
+        ) {
+          return false;
+        }
+      } else if (dateFilter === 'custom') {
+        if (fromDate) {
+          const f = new Date(`${fromDate}T00:00:00`);
+          if (qDate < f) return false;
+        }
+        if (toDate) {
+          const t = new Date(`${toDate}T23:59:59.999`);
+          if (qDate > t) return false;
+        }
+      }
+    }
+
     return true;
   });
 
@@ -405,6 +453,80 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
               {tab.label}
             </button>
           ))}
+        </div>
+
+        {/* Date Filter Bar (All / Today / This Week / This Month / Custom Date Range) */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold text-slate-500 uppercase inline-flex items-center gap-1 shrink-0">
+              <Calendar className="w-3.5 h-3.5 text-amber-500" />
+              <span>Date:</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-lg">
+              {([
+                { id: 'all', label: 'All Dates' },
+                { id: 'today', label: 'Today' },
+                { id: 'week', label: 'This Week' },
+                { id: 'month', label: 'This Month' },
+                { id: 'custom', label: 'Date Range' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setDateFilter(opt.id);
+                    if (opt.id !== 'custom') {
+                      setFromDate('');
+                      setToDate('');
+                    }
+                  }}
+                  className={`px-2.5 py-1 text-[11px] font-extrabold rounded-md transition-all cursor-pointer ${
+                    dateFilter === opt.id
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {dateFilter === 'custom' && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                <input
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800 focus:ring-1 focus:ring-amber-500"
+                  title="From date"
+                />
+                <span className="text-slate-400 font-bold text-[11px]">to</span>
+                <input
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-800 focus:ring-1 focus:ring-amber-500"
+                  title="To date"
+                />
+                {(fromDate || toDate) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFromDate('');
+                      setToDate('');
+                    }}
+                    className="px-2 py-1 text-[10px] font-black text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <span className="text-[11px] font-bold text-slate-500">
+            Showing <strong className="text-slate-900">{filteredQuotations.length}</strong> record(s)
+          </span>
         </div>
       </div>
 
