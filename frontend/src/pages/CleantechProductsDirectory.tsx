@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Service, User } from '../services/types';
 import { api } from '../services/api';
 import { uploadImageToSupabase } from '../services/supabase';
-import { DEFAULT_CLEANTECH_PRODUCTS, ALL_DEFAULT_PRODUCTS } from '../data/defaultProducts';
+import { DEFAULT_CLEANTECH_PRODUCTS, ALL_DEFAULT_PRODUCTS, getHiddenProductCodes, hideProductCode, unhideProductCode } from '../data/defaultProducts';
 import {
   Package, Plus, Search, Edit2, X, Upload, Image as ImageIcon,
   ArrowLeft, CheckCircle2, RefreshCw, Trash2, Layers
@@ -32,6 +32,7 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
   const [imageFilter, setImageFilter] = useState<'all' | 'with_image' | 'without_image'>('all');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Add / Edit Modal State
   const [modalOpen, setModalOpen] = useState(false);
@@ -62,10 +63,13 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
     const defaults = scopeFilter === 'cleantech'
       ? (DEFAULT_CLEANTECH_PRODUCTS as Service[])
       : ALL_DEFAULT_PRODUCTS;
+    const hiddenCodes = getHiddenProductCodes();
 
     const mergedMap = new Map<string, Service>();
     defaults.forEach((p) => {
-      if (p.service_code) mergedMap.set(p.service_code.toUpperCase(), p);
+      if (p.service_code && !hiddenCodes.has(p.service_code.toUpperCase())) {
+        mergedMap.set(p.service_code.toUpperCase(), p);
+      }
     });
 
     try {
@@ -176,6 +180,7 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
         showToast(`Updated "${payload.service_name}" in Products Directory.`);
       } else {
         await api.services.create(payload);
+        if (payload.service_code) unhideProductCode(payload.service_code);
         showToast(`Saved "${payload.service_name}" to Products Directory.`);
       }
       setModalOpen(false);
@@ -184,6 +189,29 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
       setError(err.message || 'Failed to save product.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDeleteProduct = async (p: Service) => {
+    if (!window.confirm(`Are you sure you want to delete product "${p.service_name}"?`)) {
+      return;
+    }
+    setDeletingId(p.id);
+    setLoadError(null);
+    try {
+      const isSeedItem = typeof p.id === 'string' && p.id.endsWith('-seed');
+      if (!isSeedItem) {
+        await api.services.delete(p.id);
+      }
+      if (p.service_code) {
+        hideProductCode(p.service_code);
+      }
+      setProducts((prev) => prev.filter((item) => item.id !== p.id));
+      showToast(`Deleted "${p.service_name}" from Products Directory.`);
+    } catch (err: any) {
+      setLoadError(err?.message || 'Failed to delete product.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -363,7 +391,7 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
                   <th className="py-3 px-3 text-left">Division</th>
                   <th className="py-3 px-3 text-center">UOM</th>
                   <th className="py-3 px-3 text-right">Rate (₹)</th>
-                  <th className="py-3 px-4 text-center w-24">Action</th>
+                  <th className="py-3 px-4 text-center w-44">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -408,15 +436,27 @@ export const CleantechProductsDirectory: React.FC<CleantechProductsDirectoryProp
                       <td className="py-3 px-3 text-right font-black text-slate-900">
                         ₹ {Number(p.standard_rate || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="py-3 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(p)}
-                          className="px-3 py-1.5 bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white border border-teal-300 hover:border-teal-600 font-black text-[11px] rounded-lg inline-flex items-center gap-1 transition-colors cursor-pointer"
-                        >
-                          <Edit2 className="w-3 h-3" />
-                          <span>Edit</span>
-                        </button>
+                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center justify-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(p)}
+                            className="px-3 py-1.5 bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white border border-teal-300 hover:border-teal-600 font-black text-[11px] rounded-lg inline-flex items-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProduct(p)}
+                            disabled={deletingId === p.id}
+                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 hover:border-rose-600 font-black text-[11px] rounded-lg inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-60"
+                            title={`Delete ${p.service_name}`}
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>{deletingId === p.id ? 'Deleting...' : 'Delete'}</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );

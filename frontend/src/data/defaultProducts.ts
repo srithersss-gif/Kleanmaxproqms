@@ -257,3 +257,38 @@ export const ALL_DEFAULT_PRODUCTS: Service[] = [
   ...(DEFAULT_CLEANTECH_PRODUCTS as Service[]),
   ...(DEFAULT_KLEANMAXPRO_PRODUCTS as Service[]),
 ];
+
+const HIDDEN_CODES_KEY = 'kmp_deleted_product_codes';
+
+export function getHiddenProductCodes(): Set<string> {
+  try {
+    const raw = localStorage.getItem(HIDDEN_CODES_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr.map((c: string) => String(c).toUpperCase())) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function hideProductCode(code: string): void {
+  const set = getHiddenProductCodes();
+  set.add(code.toUpperCase());
+  try {
+    localStorage.setItem(HIDDEN_CODES_KEY, JSON.stringify(Array.from(set)));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function unhideProductCode(code: string): void {
+  const set = getHiddenProductCodes();
+  if (set.delete(code.toUpperCase())) {
+    try {
+      localStorage.setItem(HIDDEN_CODES_KEY, JSON.stringify(Array.from(set)));
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+

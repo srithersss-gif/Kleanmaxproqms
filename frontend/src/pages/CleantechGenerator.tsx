@@ -3,7 +3,7 @@ import { Customer, Service, CompanySetting, User } from '../services/types';
 import { api } from '../services/api';
 import { uploadImageToSupabase } from '../services/supabase';
 import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
-import { DEFAULT_CLEANTECH_PRODUCTS, ALL_DEFAULT_PRODUCTS } from '../data/defaultProducts';
+import { DEFAULT_CLEANTECH_PRODUCTS, ALL_DEFAULT_PRODUCTS, getHiddenProductCodes } from '../data/defaultProducts';
 import {
   FileText, Download, Eye, Save, Sparkles, Plus, Trash2,
   RefreshCw, CheckCircle2, ArrowLeft, Search, Check,
@@ -296,8 +296,13 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
       }
 
       // Merge backend services with shared default products & all machines
+      const hiddenCodes = getHiddenProductCodes();
       const combinedMap = new Map<string, Service>();
-      ALL_DEFAULT_PRODUCTS.forEach((p) => combinedMap.set(p.service_code.toUpperCase(), p));
+      ALL_DEFAULT_PRODUCTS.forEach((p) => {
+        if (p.service_code && !hiddenCodes.has(p.service_code.toUpperCase())) {
+          combinedMap.set(p.service_code.toUpperCase(), p);
+        }
+      });
       if (Array.isArray(allServices) && allServices.length > 0) {
         allServices.forEach((s) => combinedMap.set(s.service_code.toUpperCase(), s));
       }
