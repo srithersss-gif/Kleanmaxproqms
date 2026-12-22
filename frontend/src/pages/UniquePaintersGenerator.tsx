@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Customer, Service, User, CompanySetting } from '../services/types';
 import { api } from '../services/api';
+import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
 import {
   Download, FileText, Printer, Save, CheckCircle2,
   Calendar, Layers, ShieldCheck, Sparkles, Plus, Trash2, ArrowLeft,
@@ -777,6 +778,13 @@ export const UniquePaintersGenerator: React.FC<UniquePaintersGeneratorProps> = (
       }
     }
   };
+
+  useQuotationShortcuts({
+    onSave: handleSaveToDatabase,
+    onPrint: handlePrint,
+    onDownloadPdf: handleDownloadPdf,
+    onDownloadDocx: handleDownloadDocx,
+  });
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-16 font-sans">

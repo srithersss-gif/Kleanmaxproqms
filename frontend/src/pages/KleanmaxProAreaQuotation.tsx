@@ -8,6 +8,7 @@ import {
   RefreshCw, Info, HelpCircle, Image as ImageIcon, X, Upload, Edit3,
 } from 'lucide-react';
 import { uploadImageToSupabase } from '../services/supabase';
+import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
 
 
 interface QuotationProductItem {
@@ -948,6 +949,13 @@ Recovery / Dirty Water Tank: 100 L`,
     await handleSaveToDatabase();
     setInPagePreviewOpen(true);
   };
+
+  useQuotationShortcuts({
+    onSave: handleSaveToDatabase,
+    onPrint: handlePrint,
+    onDownloadPdf: handleDownloadPdf,
+    onDownloadDocx: handleDownloadDocx,
+  });
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-16">

@@ -8,6 +8,7 @@ import {
   Upload, Image as ImageIcon, RotateCcw
 } from 'lucide-react';
 import { uploadImageToSupabase } from '../services/supabase';
+import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
 
 export interface KleanmaxGeneratorProps {
   currentUser: User | null;
@@ -578,6 +579,13 @@ export const KleanmaxGenerator: React.FC<KleanmaxGeneratorProps> = ({
       setLoading(false);
     }
   };
+
+  useQuotationShortcuts({
+    onSave: handleSaveToDb,
+    onPrint: handlePrint,
+    onDownloadPdf: handleDownloadPdf,
+    onDownloadDocx: handleDownloadDocx,
+  });
 
   return (
     <div className="max-w-5xl mx-auto pb-24 space-y-6">

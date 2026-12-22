@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Customer, Service, CompanySetting, User } from '../services/types';
 import { api } from '../services/api';
 import { uploadImageToSupabase } from '../services/supabase';
+import { useQuotationShortcuts } from '../hooks/useQuotationShortcuts';
 import {
   FileText, Download, Eye, Save, Sparkles, Plus, Trash2,
   RefreshCw, CheckCircle2, ArrowLeft, Search, Check,
@@ -287,7 +288,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
 2. Continuous power supply and clean water to be provided by the client free of cost.
 3. Safe covered storage space for equipment and materials to be provided at the premises.`;
   const [notes, setNotes] = useState<string>(DEFAULT_CLEANTECH_NOTE);
-  const [includeNote, setIncludeNote] = useState<boolean>(true);
+  const [includeNote, setIncludeNote] = useState<boolean>(false);
 
   // Table Layout Style: 'standard' (compact without images) or 'with_images' (Kleanmax Pro style with machine photos and specs)
   const [tableLayout, setTableLayout] = useState<'standard' | 'with_images'>('standard');
@@ -309,6 +310,19 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
   const [availableProducts, setAvailableProducts] = useState<Service[]>(DEFAULT_CLEANTECH_PRODUCTS as Service[]);
   const [searchResults, setSearchResults] = useState<Service[]>(DEFAULT_CLEANTECH_PRODUCTS as Service[]);
   const [searchDropdownOpen, setSearchDropdownOpen] = useState<boolean>(false);
+  const [activeProductDropdownRowId, setActiveProductDropdownRowId] = useState<string | null>(null);
+  const [newProductModalOpen, setNewProductModalOpen] = useState<boolean>(false);
+  const [newProductTargetRowId, setNewProductTargetRowId] = useState<string | null>(null);
+  const [npName, setNpName] = useState<string>('');
+  const [npCode, setNpCode] = useState<string>('');
+  const [npCategory, setNpCategory] = useState<string>('spare_parts');
+  const [npUom, setNpUom] = useState<string>('NOS');
+  const [npRate, setNpRate] = useState<number>(0);
+  const [npDesc, setNpDesc] = useState<string>('');
+  const [npImageUrl, setNpImageUrl] = useState<string>('');
+  const [npUploading, setNpUploading] = useState<boolean>(false);
+  const [npSaving, setNpSaving] = useState<boolean>(false);
+  const [npError, setNpError] = useState<string>('');
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
   // Customers & Company Setting
@@ -354,6 +368,10 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
       }
       if (customerContainerRef.current && !customerContainerRef.current.contains(event.target as Node)) {
         setCustomerDropdownOpen(false);
+      }
+      const target = event.target as HTMLElement | null;
+      if (!target || !target.closest('[data-product-combobox]')) {
+        setActiveProductDropdownRowId(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -677,16 +695,74 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
     }
   };
 
+  // Open Quick Add-to-Directory Product Modal (from + button in a row or dropdown)
+  const openAddProductToDirectoryModal = (rowItem?: CleantechItem) => {
+    setNewProductTargetRowId(rowItem?.id || null);
+    setNpName(rowItem?.item_name?.trim() || '');
+    setNpCode(`CTS-PROD-${Math.floor(1000 + Math.random() * 9000)}`);
+    setNpCategory('spare_parts');
+    setNpUom(rowItem?.uom?.trim() || 'NOS');
+    setNpRate(Number(rowItem?.rate || 0));
+    setNpDesc(rowItem?.description || '');
+    setNpImageUrl(rowItem?.image_url || '');
+    setNpError('');
+    setActiveProductDropdownRowId(null);
+    setNewProductModalOpen(true);
+  };
+
+  // Save new product directly into Cleantech Products Directory & populate row
+  const handleSaveNewProductToDirectory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = npName.trim().toUpperCase();
+    const trimmedCode = npCode.trim().toUpperCase();
+    if (!trimmedName) {
+      setNpError('Product name is required.');
+      return;
+    }
+    if (!trimmedCode) {
+      setNpError('Product code is required.');
+      return;
+    }
+    setNpSaving(true);
+    setNpError('');
+    try {
+      const created = await api.services.create({
+        service_name: trimmedName,
+        service_code: trimmedCode,
+        company_code: 'cleantech',
+        category: npCategory as any,
+        quotation_type: 'item_based',
+        default_uom: npUom.trim().toUpperCase() || 'NOS',
+        standard_rate: Number(npRate || 0),
+        default_tax_rate: 18,
+        description: npDesc.trim() || undefined,
+        image_url: npImageUrl.trim() || undefined,
+        is_active: true,
+      });
+      setAvailableProducts((prev) => [created, ...prev.filter((p) => p.service_code !== created.service_code)]);
+      setSearchResults((prev) => [created, ...prev.filter((p) => p.service_code !== created.service_code)]);
+      if (newProductTargetRowId) {
+        handleSelectProductForRow(newProductTargetRowId, created);
+      }
+      setNewProductModalOpen(false);
+      setToastMsg(`Saved "${created.service_name}" to Products Directory!`);
+    } catch (err: any) {
+      setNpError(err.message || 'Failed to save product to directory.');
+    } finally {
+      setNpSaving(false);
+    }
+  };
+
   // Switch or populate existing row with selected catalogue product/machine
   const handleSelectProductForRow = (id: string, prod: Service) => {
     setItems((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
-        const rate = Number(prod.standard_rate || item.rate || 0);
+        const rate = Number(prod.standard_rate ?? item.rate ?? 0);
         return {
           ...item,
           item_name: prod.service_name,
-          image_url: prod.image_url || getProductImage(prod.service_name, prod.service_code),
+          image_url: prod.image_url || '',
           description: prod.description || item.description,
           uom: prod.default_uom || item.uom,
           rate: rate,
@@ -694,6 +770,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
         };
       })
     );
+    setActiveProductDropdownRowId(null);
   };
 
   // Add product from search bar or modal to table
@@ -1028,6 +1105,13 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
       }
     }
   };
+
+  useQuotationShortcuts({
+    onSave: handleSaveToDatabase,
+    onPrint: handlePrint,
+    onDownloadPdf: handleDownloadPdf,
+    onDownloadDocx: handleDownloadDocx,
+  });
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-16">
@@ -1541,6 +1625,14 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                 <Search className="w-4 h-4 text-teal-600" />
                 <span>Search & Add Cleantech Spares / Machine Parts / Services:</span>
               </label>
+              <button
+                type="button"
+                onClick={() => onNavigate('cleantech_products')}
+                className="text-[11px] font-black text-teal-700 hover:text-teal-950 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <Layers className="w-3 h-3" />
+                <span>Open Products Directory</span>
+              </button>
             </div>
 
             <div className="relative">
@@ -1752,14 +1844,107 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                             </div>
                           )}
 
-                          <div>
-                            <input
-                              type="text"
-                              value={item.item_name}
-                              onChange={(e) => handleUpdateItem(item.id, 'item_name', e.target.value.toUpperCase())}
-                              className="w-full font-black text-xs md:text-sm text-slate-900 border border-slate-300 rounded-xl p-2 focus:ring-1 focus:ring-teal-500 uppercase tracking-wide bg-slate-50/40"
-                              placeholder="Product / Machine / Part Name"
-                            />
+                          <div className="relative" data-product-combobox>
+                            <div className="flex items-center gap-1.5">
+                              <div className="relative flex-1 flex items-center">
+                                <input
+                                  type="text"
+                                  value={item.item_name}
+                                  onFocus={() => setActiveProductDropdownRowId(item.id)}
+                                  onChange={(e) => {
+                                    handleUpdateItem(item.id, 'item_name', e.target.value.toUpperCase());
+                                    setActiveProductDropdownRowId(item.id);
+                                  }}
+                                  className="w-full font-black text-xs md:text-sm text-slate-900 border border-slate-300 rounded-xl p-2 pr-8 focus:ring-1 focus:ring-teal-500 uppercase tracking-wide bg-slate-50/40"
+                                  placeholder="Type to search product from directory..."
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setActiveProductDropdownRowId((prev) => (prev === item.id ? null : item.id))
+                                  }
+                                  className="absolute right-2 text-slate-500 hover:text-teal-700 p-0.5 rounded cursor-pointer"
+                                  title="Show Products Directory dropdown"
+                                  tabIndex={-1}
+                                >
+                                  <ChevronDown
+                                    className={`w-4 h-4 transition-transform ${
+                                      activeProductDropdownRowId === item.id ? 'rotate-180' : ''
+                                    }`}
+                                  />
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => openAddProductToDirectoryModal(item)}
+                                className="p-2 bg-teal-50 hover:bg-teal-600 text-teal-800 hover:text-white border border-teal-300 hover:border-teal-600 rounded-xl transition-colors shrink-0 cursor-pointer"
+                                title="Add / Save new product to Cleantech Products Directory"
+                              >
+                                <Plus className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            {activeProductDropdownRowId === item.id && (() => {
+                              const rowQ = (item.item_name || '').trim().toLowerCase();
+                              const rowMatches = availableProducts.filter((p) => {
+                                if (!rowQ) return true;
+                                return (
+                                  (p.service_name || '').toLowerCase().includes(rowQ) ||
+                                  (p.service_code || '').toLowerCase().includes(rowQ) ||
+                                  (p.description || '').toLowerCase().includes(rowQ)
+                                );
+                              });
+                              return (
+                                <div className="absolute left-0 right-0 mt-1 z-40 max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl divide-y divide-slate-100">
+                                  {rowMatches.length > 0 ? (
+                                    rowMatches.map((p) => (
+                                      <button
+                                        key={p.id || p.service_code}
+                                        type="button"
+                                        onClick={() => handleSelectProductForRow(item.id, p)}
+                                        className="w-full text-left px-3 py-2 hover:bg-teal-50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                                      >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                          {p.image_url ? (
+                                            <img
+                                              src={p.image_url}
+                                              alt={p.service_name}
+                                              className="w-8 h-8 object-contain rounded border border-slate-200 bg-white shrink-0"
+                                            />
+                                          ) : (
+                                            <div className="w-8 h-8 rounded border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
+                                              <ImageIcon className="w-3.5 h-3.5" />
+                                            </div>
+                                          )}
+                                          <div className="min-w-0">
+                                            <div className="text-[11px] font-black text-slate-900 uppercase truncate">
+                                              {p.service_name}
+                                            </div>
+                                            <div className="text-[10px] text-slate-500 font-mono truncate">
+                                              {p.service_code} • ₹{Number(p.standard_rate || 0).toLocaleString('en-IN')} / {p.default_uom || 'NOS'}
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </button>
+                                    ))
+                                  ) : (
+                                    <div className="p-3 text-center space-y-2">
+                                      <div className="text-[11px] font-bold text-slate-500">
+                                        No product matching &quot;{item.item_name}&quot; in directory
+                                      </div>
+                                      <button
+                                        type="button"
+                                        onClick={() => openAddProductToDirectoryModal(item)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black rounded-lg bg-teal-600 hover:bg-teal-700 text-white cursor-pointer"
+                                      >
+                                        <Plus className="w-3.5 h-3.5" />
+                                        <span>Save &quot;{item.item_name.trim() || 'New'}&quot; to Directory</span>
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })()}
                           </div>
 
                           {tableLayout === 'with_images' ? (
@@ -2785,6 +2970,161 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Add New Product to Cleantech Products Directory Modal */}
+      {newProductModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+              <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                <Plus className="w-4 h-4 text-teal-600" />
+                <span>Add New Product to Directory</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setNewProductModalOpen(false)}
+                className="p-1 hover:bg-slate-100 rounded-lg text-slate-500 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveNewProductToDirectory} className="p-4 space-y-3 text-xs">
+              {npError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-300 text-rose-800 rounded-xl font-bold">
+                  {npError}
+                </div>
+              )}
+              <div>
+                <label className="block text-[10px] font-black uppercase text-slate-600 mb-1">
+                  Product / Machine / Part Name *
+                </label>
+                <input
+                  type="text"
+                  value={npName}
+                  onChange={(e) => setNpName(e.target.value.toUpperCase())}
+                  placeholder="e.g. VACUUM CLEANER HOSE"
+                  className="w-full border border-slate-300 rounded-xl p-2 font-black uppercase"
+                  required
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] font-black uppercase text-slate-600 mb-1">Code *</label>
+                  <input
+                    type="text"
+                    value={npCode}
+                    onChange={(e) => setNpCode(e.target.value.toUpperCase())}
+                    className="w-full border border-slate-300 rounded-xl p-2 font-mono font-bold uppercase"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black uppercase text-slate-600 mb-1">Category</label>
+                  <select
+                    value={npCategory}
+                    onChange={(e) => setNpCategory(e.target.value)}
+                    className="w-full border border-slate-300 rounded-xl p-2 font-bold bg-white"
+                  >
+                    <option value="spare_parts">Spare Parts</option>
+                    <option value="equipment_sales">Equipment Sales</option>
+                    <option value="repair_service">Repairs & Overhaul</option>
+                    <option value="cleaning">Cleaning Services</option>
+                    <option value="rental">Equipment Rental</option>
+                    <option value="amc">AMC Contracts</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] font-black uppercase text-slate-600 mb-1">UOM</label>
+                  <input
+                    type="text"
+                    value={npUom}
+                    onChange={(e) => setNpUom(e.target.value.toUpperCase())}
+                    className="w-full border border-slate-300 rounded-xl p-2 font-bold uppercase text-center"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-black uppercase text-slate-600 mb-1">Rate (₹)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={npRate}
+                    onChange={(e) => setNpRate(parseFloat(e.target.value) || 0)}
+                    className="w-full border border-slate-300 rounded-xl p-2 font-black text-right"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase text-slate-600 mb-1">
+                  Description / Specifications
+                </label>
+                <textarea
+                  rows={3}
+                  value={npDesc}
+                  onChange={(e) => setNpDesc(e.target.value)}
+                  placeholder="Optional technical specs..."
+                  className="w-full border border-slate-300 rounded-xl p-2"
+                />
+              </div>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-2">
+                <label className="block text-[10px] font-black uppercase text-slate-600">
+                  Image (Optional)
+                </label>
+                <div className="flex items-center gap-2">
+                  <label className="px-2.5 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>{npUploading ? 'Uploading...' : 'Upload'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={npUploading}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setNpUploading(true);
+                        try {
+                          const url = await uploadImageToSupabase(file, 'cleantech');
+                          setNpImageUrl(url);
+                        } catch (err: any) {
+                          setNpError(err.message || 'Image upload failed');
+                        } finally {
+                          setNpUploading(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  <input
+                    type="text"
+                    value={npImageUrl}
+                    onChange={(e) => setNpImageUrl(e.target.value)}
+                    placeholder="Or paste image URL"
+                    className="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-[11px]"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setNewProductModalOpen(false)}
+                  className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={npSaving || npUploading}
+                  className="px-4 py-1.5 bg-teal-600 hover:bg-teal-700 text-white font-black rounded-xl cursor-pointer disabled:opacity-60"
+                >
+                  {npSaving ? 'Saving...' : 'Save to Directory'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

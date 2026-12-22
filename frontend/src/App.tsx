@@ -27,6 +27,7 @@ import { KleanmaxSalesQuotation } from './pages/KleanmaxSalesQuotation';
 import { KleanmaxGenerator } from './pages/KleanmaxGenerator';
 import { UniquePaintersGenerator } from './pages/UniquePaintersGenerator';
 import { CleantechGenerator } from './pages/CleantechGenerator';
+import { CleantechProductsDirectory } from './pages/CleantechProductsDirectory';
 import { PdfPreviewModal } from './components/quotation/PdfPreviewModal';
 
 export const App: React.FC = () => {
@@ -254,6 +255,13 @@ export const App: React.FC = () => {
             onNavigate={handleNavigate}
             onOpenPreview={handleOpenPreview}
             defaultBrandFilter="cleantech"
+          />
+        );
+      case 'cleantech_products':
+        return (
+          <CleantechProductsDirectory
+            currentUser={currentUser}
+            onNavigate={handleNavigate}
           />
         );
 

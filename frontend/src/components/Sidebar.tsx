@@ -562,6 +562,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => 
             </button>
 
             <button
+              onClick={() => onNavigate('cleantech_products')}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
+                currentPage === 'cleantech_products'
+                  ? 'bg-slate-800 text-teal-400 border border-teal-400/30'
+                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              <Layers className="w-4 h-4 text-teal-400" />
+              <div className="text-left">
+                <div>4. Products Directory</div>
+                <div className="text-[10px] text-slate-400 font-normal">Add & edit products</div>
+              </div>
+            </button>
+
+            <button
               onClick={() => onNavigate('quotation_edit', { company_code: 'cleantech' })}
               className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-bold transition-all ${
                 currentPage === 'quotation_edit'

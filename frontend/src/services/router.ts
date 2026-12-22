@@ -55,6 +55,8 @@ export const pageToPath = (page: string, params: Record<string, any> = {}): stri
         : '/company/cleantech/generate';
     case 'cleantech_quotes':
       return '/company/cleantech/records';
+    case 'cleantech_products':
+      return '/company/cleantech/products';
 
     // Master Features / Unified Admin
     case 'settings':
@@ -171,6 +173,9 @@ export const pathToPage = (pathname: string, search: string = ''): RouteState =>
     case '/company/cleantech/records':
     case '/cleantech/records':
       return { page: 'cleantech_quotes', params: queryParams };
+    case '/company/cleantech/products':
+    case '/cleantech/products':
+      return { page: 'cleantech_products', params: queryParams };
 
     // Master Features / Admin
     case '/admin/companies':
