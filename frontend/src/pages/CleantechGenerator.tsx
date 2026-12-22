@@ -199,7 +199,9 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
   const [availableProducts, setAvailableProducts] = useState<Service[]>(DEFAULT_CLEANTECH_PRODUCTS as Service[]);
   const [searchResults, setSearchResults] = useState<Service[]>(DEFAULT_CLEANTECH_PRODUCTS as Service[]);
   const [searchDropdownOpen, setSearchDropdownOpen] = useState<boolean>(false);
+  const [searchBarHighlightedIdx, setSearchBarHighlightedIdx] = useState<number>(0);
   const [activeProductDropdownRowId, setActiveProductDropdownRowId] = useState<string | null>(null);
+  const [rowProductHighlightedIdx, setRowProductHighlightedIdx] = useState<number>(0);
   const [newProductModalOpen, setNewProductModalOpen] = useState<boolean>(false);
   const [newProductTargetRowId, setNewProductTargetRowId] = useState<string | null>(null);
   const [npName, setNpName] = useState<string>('');
@@ -217,6 +219,7 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
   // Customers & Company Setting
   const [customerList, setCustomerList] = useState<Customer[]>([]);
   const [customerDropdownOpen, setCustomerDropdownOpen] = useState<boolean>(false);
+  const [customerHighlightedIdx, setCustomerHighlightedIdx] = useState<number>(0);
   const [isAddingNewCustomer, setIsAddingNewCustomer] = useState<boolean>(false);
   const [savingCustomer, setSavingCustomer] = useState<boolean>(false);
   const customerContainerRef = useRef<HTMLDivElement>(null);
@@ -1265,7 +1268,10 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                     type="text"
                     value={customerName}
                     onFocus={() => {
-                      if (!isAddingNewCustomer) setCustomerDropdownOpen(true);
+                      if (!isAddingNewCustomer) {
+                        setCustomerDropdownOpen(true);
+                        setCustomerHighlightedIdx(0);
+                      }
                     }}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -1273,6 +1279,43 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                       if (!isAddingNewCustomer) {
                         setSelectedCustomerId('');
                         setCustomerDropdownOpen(true);
+                        setCustomerHighlightedIdx(0);
+                      }
+                    }}
+                    onKeyDown={(e) => {
+                      if (isAddingNewCustomer) return;
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        if (!customerDropdownOpen) {
+                          setCustomerDropdownOpen(true);
+                          setCustomerHighlightedIdx(0);
+                        } else if (filteredCustomers.length > 0) {
+                          setCustomerHighlightedIdx((prev) => {
+                            const next = (prev + 1) % filteredCustomers.length;
+                            document.getElementById(`cts-cust-opt-${next}`)?.scrollIntoView({ block: 'nearest' });
+                            return next;
+                          });
+                        }
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        if (customerDropdownOpen && filteredCustomers.length > 0) {
+                          setCustomerHighlightedIdx((prev) => {
+                            const next = (prev - 1 + filteredCustomers.length) % filteredCustomers.length;
+                            document.getElementById(`cts-cust-opt-${next}`)?.scrollIntoView({ block: 'nearest' });
+                            return next;
+                          });
+                        }
+                      } else if (e.key === 'Enter' && customerDropdownOpen) {
+                        e.preventDefault();
+                        if (filteredCustomers.length > 0) {
+                          const target = filteredCustomers[Math.min(customerHighlightedIdx, filteredCustomers.length - 1)];
+                          if (target) handleSelectCustomer(target.id);
+                        } else if (customerName.trim()) {
+                          handleStartAddNewCustomer(customerName);
+                        }
+                      } else if (e.key === 'Escape' && customerDropdownOpen) {
+                        e.preventDefault();
+                        setCustomerDropdownOpen(false);
                       }
                     }}
                     placeholder={
@@ -1302,15 +1345,22 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                 {!isAddingNewCustomer && customerDropdownOpen && (
                   <div className="absolute z-40 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl divide-y divide-slate-100">
                     {filteredCustomers.length > 0 ? (
-                      filteredCustomers.map((c) => {
+                      filteredCustomers.map((c, cIdx) => {
                         const isSelected = c.id === selectedCustomerId;
+                        const isHighlighted = cIdx === customerHighlightedIdx;
                         return (
                           <button
+                            id={`cts-cust-opt-${cIdx}`}
                             key={c.id}
                             type="button"
+                            onMouseEnter={() => setCustomerHighlightedIdx(cIdx)}
                             onClick={() => handleSelectCustomer(c.id)}
-                            className={`w-full text-left px-3 py-2 hover:bg-teal-50 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
-                              isSelected ? 'bg-teal-50/80' : ''
+                            className={`w-full text-left px-3 py-2 transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                              isHighlighted
+                                ? 'bg-teal-100 text-teal-950'
+                                : isSelected
+                                  ? 'bg-teal-50/80'
+                                  : 'hover:bg-teal-50'
                             }`}
                           >
                             <div className="min-w-0">
@@ -1535,10 +1585,47 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                 type="text"
                 placeholder="Search Cleantech products (e.g. RB-800, RB-650, Hose, Filter Bag, Steel Pipe, Wet Tool, Dry Tool, Motor)..."
                 value={productSearchQuery}
-                onFocus={() => setSearchDropdownOpen(true)}
+                onFocus={() => {
+                  setSearchDropdownOpen(true);
+                  setSearchBarHighlightedIdx(0);
+                }}
                 onChange={(e) => {
                   setProductSearchQuery(e.target.value);
                   setSearchDropdownOpen(true);
+                  setSearchBarHighlightedIdx(0);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (!searchDropdownOpen) {
+                      setSearchDropdownOpen(true);
+                      setSearchBarHighlightedIdx(0);
+                    } else if (searchResults.length > 0) {
+                      setSearchBarHighlightedIdx((prev) => {
+                        const next = (prev + 1) % searchResults.length;
+                        document.getElementById(`cts-search-opt-${next}`)?.scrollIntoView({ block: 'nearest' });
+                        return next;
+                      });
+                    }
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (searchDropdownOpen && searchResults.length > 0) {
+                      setSearchBarHighlightedIdx((prev) => {
+                        const next = (prev - 1 + searchResults.length) % searchResults.length;
+                        document.getElementById(`cts-search-opt-${next}`)?.scrollIntoView({ block: 'nearest' });
+                        return next;
+                      });
+                    }
+                  } else if (e.key === 'Enter' && searchDropdownOpen) {
+                    e.preventDefault();
+                    if (searchResults.length > 0) {
+                      const target = searchResults[Math.min(searchBarHighlightedIdx, searchResults.length - 1)];
+                      if (target) handleAddProduct(target);
+                    }
+                  } else if (e.key === 'Escape' && searchDropdownOpen) {
+                    e.preventDefault();
+                    setSearchDropdownOpen(false);
+                  }
                 }}
                 className="w-full pl-10 pr-4 py-2.5 text-xs font-bold bg-white border-2 border-teal-300 rounded-2xl shadow-xs focus:ring-2 focus:ring-teal-400 focus:outline-none"
               />
@@ -1555,11 +1642,15 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                     No matching items found. Click "+ Custom Line" to add custom line.
                   </div>
                 ) : (
-                  searchResults.map((p) => (
+                  searchResults.map((p, sIdx) => (
                     <div
+                      id={`cts-search-opt-${sIdx}`}
                       key={p.id}
+                      onMouseEnter={() => setSearchBarHighlightedIdx(sIdx)}
                       onClick={() => handleAddProduct(p)}
-                      className="p-3 hover:bg-teal-50 rounded-xl cursor-pointer transition-colors flex items-center justify-between border-b border-slate-50 last:border-none"
+                      className={`p-3 rounded-xl cursor-pointer transition-colors flex items-center justify-between border-b border-slate-50 last:border-none ${
+                        sIdx === searchBarHighlightedIdx ? 'bg-teal-100' : 'hover:bg-teal-50'
+                      }`}
                     >
                       <div className="flex items-center gap-3">
                         <img
@@ -1744,10 +1835,58 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                                 <input
                                   type="text"
                                   value={item.item_name}
-                                  onFocus={() => setActiveProductDropdownRowId(item.id)}
+                                  onFocus={() => {
+                                    setActiveProductDropdownRowId(item.id);
+                                    setRowProductHighlightedIdx(0);
+                                  }}
                                   onChange={(e) => {
                                     handleUpdateItem(item.id, 'item_name', e.target.value.toUpperCase());
                                     setActiveProductDropdownRowId(item.id);
+                                    setRowProductHighlightedIdx(0);
+                                  }}
+                                  onKeyDown={(e) => {
+                                    const rowQ = (item.item_name || '').trim().toLowerCase();
+                                    const matches = availableProducts.filter((p) => {
+                                      if (!rowQ) return true;
+                                      return (
+                                        (p.service_name || '').toLowerCase().includes(rowQ) ||
+                                        (p.service_code || '').toLowerCase().includes(rowQ) ||
+                                        (p.description || '').toLowerCase().includes(rowQ)
+                                      );
+                                    });
+                                    if (e.key === 'ArrowDown') {
+                                      e.preventDefault();
+                                      if (activeProductDropdownRowId !== item.id) {
+                                        setActiveProductDropdownRowId(item.id);
+                                        setRowProductHighlightedIdx(0);
+                                      } else if (matches.length > 0) {
+                                        setRowProductHighlightedIdx((prev) => {
+                                          const next = (prev + 1) % matches.length;
+                                          document.getElementById(`cts-prod-opt-${item.id}-${next}`)?.scrollIntoView({ block: 'nearest' });
+                                          return next;
+                                        });
+                                      }
+                                    } else if (e.key === 'ArrowUp') {
+                                      e.preventDefault();
+                                      if (activeProductDropdownRowId === item.id && matches.length > 0) {
+                                        setRowProductHighlightedIdx((prev) => {
+                                          const next = (prev - 1 + matches.length) % matches.length;
+                                          document.getElementById(`cts-prod-opt-${item.id}-${next}`)?.scrollIntoView({ block: 'nearest' });
+                                          return next;
+                                        });
+                                      }
+                                    } else if (e.key === 'Enter' && activeProductDropdownRowId === item.id) {
+                                      e.preventDefault();
+                                      if (matches.length > 0) {
+                                        const target = matches[Math.min(rowProductHighlightedIdx, matches.length - 1)];
+                                        if (target) handleSelectProductForRow(item.id, target);
+                                      } else if (item.item_name.trim()) {
+                                        openAddProductToDirectoryModal(item);
+                                      }
+                                    } else if (e.key === 'Escape' && activeProductDropdownRowId === item.id) {
+                                      e.preventDefault();
+                                      setActiveProductDropdownRowId(null);
+                                    }
                                   }}
                                   className="w-full font-black text-xs md:text-sm text-slate-900 border border-slate-300 rounded-xl p-2 pr-8 focus:ring-1 focus:ring-teal-500 uppercase tracking-wide bg-slate-50/40"
                                   placeholder="Type to search product from directory..."
@@ -1791,12 +1930,16 @@ export const CleantechGenerator: React.FC<CleantechGeneratorProps> = ({
                               return (
                                 <div className="absolute left-0 right-0 mt-1 z-40 max-h-60 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl divide-y divide-slate-100">
                                   {rowMatches.length > 0 ? (
-                                    rowMatches.map((p) => (
+                                    rowMatches.map((p, pIdx) => (
                                       <button
+                                        id={`cts-prod-opt-${item.id}-${pIdx}`}
                                         key={p.id || p.service_code}
                                         type="button"
+                                        onMouseEnter={() => setRowProductHighlightedIdx(pIdx)}
                                         onClick={() => handleSelectProductForRow(item.id, p)}
-                                        className="w-full text-left px-3 py-2 hover:bg-teal-50 transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                                        className={`w-full text-left px-3 py-2 transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                                          pIdx === rowProductHighlightedIdx ? 'bg-teal-100' : 'hover:bg-teal-50'
+                                        }`}
                                       >
                                         <div className="flex items-center gap-2.5 min-w-0">
                                           {p.image_url ? (
