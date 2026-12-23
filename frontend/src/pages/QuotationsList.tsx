@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Quotation, QuotationStatus, User } from '../services/types';
 import { api } from '../services/api';
-import { getAssignedCompanies, hasCompanyAccess, isSuperAdminUser } from '../utils/access';
 import {
   FileText, Search, PlusCircle, Filter, Eye, Printer, Download,
   CheckCircle2, Send, RotateCcw, AlertTriangle, ChevronRight, X,
@@ -60,20 +59,15 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
   const [dateFilter, setDateFilter] = useState<'all' | 'today' | 'week' | 'month' | 'custom'>('all');
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
-  const isSuperAdmin = isSuperAdminUser(currentUser);
-  const assignedCompanies = getAssignedCompanies(currentUser);
-  const resolveInitialBrand = (requested: 'all' | 'kleanmaxpro' | 'kleanmax' | 'uniquepainters' | 'cleantech') => {
-    if (requested !== 'all' && hasCompanyAccess(currentUser, requested)) return requested;
-    if (isSuperAdmin || assignedCompanies.length > 1) return 'all';
-    return assignedCompanies[0] || 'kleanmaxpro';
-  };
-  const [brandFilter, setBrandFilter] = useState<'all' | 'kleanmaxpro' | 'kleanmax' | 'uniquepainters' | 'cleantech'>(() => resolveInitialBrand(defaultBrandFilter));
+  const [brandFilter, setBrandFilter] = useState<'all' | 'kleanmaxpro' | 'kleanmax' | 'uniquepainters' | 'cleantech'>(defaultBrandFilter);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
+  const isSuperAdmin = currentUser?.role === 'admin' || currentUser?.role === 'super_admin' || !currentUser?.company_code || currentUser?.company_code === 'all';
+
   useEffect(() => {
-    setBrandFilter(resolveInitialBrand(defaultBrandFilter));
+    setBrandFilter(defaultBrandFilter);
     setStatusFilter('all');
     setDateFilter('all');
     setFromDate('');
@@ -90,13 +84,7 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
   const loadQuotations = async (silent = false) => {
     if (!silent && quotations.length === 0) setLoading(true);
     try {
-      const targetCompany =
-        defaultBrandFilter !== 'all' && hasCompanyAccess(currentUser, defaultBrandFilter)
-          ? defaultBrandFilter
-          : assignedCompanies.length === 1 && !isSuperAdmin
-            ? assignedCompanies[0]
-            : undefined;
-      const data = await api.quotations.list({ limit: 500, company_code: targetCompany });
+      const data = await api.quotations.list({ limit: 500 });
       setQuotations(data);
       try {
         sessionStorage.setItem('kmp_cached_quotations_active', JSON.stringify(data));
@@ -174,12 +162,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
 
   // Instant in-memory search and multi-criteria filter (0ms delay)
   const filteredQuotations = quotations.filter((q) => {
-    // 0. Strict company access filter
-    const qCompany = getQuotationCompany(q);
-    if (!hasCompanyAccess(currentUser, qCompany)) {
-      return false;
-    }
-
     // 1. Status Filter
     if (statusFilter !== 'all' && q.status !== statusFilter) {
       return false;
@@ -288,7 +270,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
 
         {/* Quick Quote Launchers */}
         <div className="flex flex-wrap items-center gap-2">
-          {hasCompanyAccess(currentUser, 'kleanmaxpro') && (
           <button
             onClick={() => onNavigate('kleanmaxpro_area')}
             className="px-3 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5"
@@ -296,9 +277,7 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
             <Layers className="w-3.5 h-3.5 text-[#FED10C]" />
             <span>+ Pro Area Quote</span>
           </button>
-          )}
 
-          {hasCompanyAccess(currentUser, 'kleanmax') && (
           <button
             onClick={() => onNavigate('kleanmax_spares')}
             className="px-3 py-2 bg-[#FED10C] hover:bg-[#E5BC07] text-slate-950 font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5"
@@ -306,9 +285,7 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
             <Wrench className="w-3.5 h-3.5" />
             <span>+ Spares & Service</span>
           </button>
-          )}
 
-          {hasCompanyAccess(currentUser, 'kleanmax') && (
           <button
             onClick={() => onNavigate('kleanmax_sales')}
             className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs rounded-lg shadow-sm flex items-center gap-1.5"
@@ -316,7 +293,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
             <ShoppingCart className="w-3.5 h-3.5 text-blue-600" />
             <span>+ Equipment Sale</span>
           </button>
-          )}
         </div>
       </div>
 
@@ -327,7 +303,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
           <div className="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
             <span className="text-[11px] font-bold text-slate-500 uppercase shrink-0">Division:</span>
             <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg shrink-0">
-              {(isSuperAdmin || assignedCompanies.length > 1) && (
               <button
                 onClick={() => setBrandFilter('all')}
                 className={`px-3 py-1 text-xs font-black rounded-md transition-all shrink-0 ${brandFilter === 'all'
@@ -337,8 +312,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
               >
                 All Divisions
               </button>
-              )}
-              {hasCompanyAccess(currentUser, 'kleanmaxpro') && (
               <button
                 onClick={() => setBrandFilter('kleanmaxpro')}
                 className={`px-3 py-1 text-xs font-black rounded-md transition-all shrink-0 ${brandFilter === 'kleanmaxpro'
@@ -348,8 +321,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
               >
                 KLEANMAX PRO
               </button>
-              )}
-              {hasCompanyAccess(currentUser, 'kleanmax') && (
               <button
                 onClick={() => setBrandFilter('kleanmax')}
                 className={`px-3 py-1 text-xs font-black rounded-md transition-all shrink-0 ${brandFilter === 'kleanmax'
@@ -359,8 +330,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
               >
                 KLEANMAX
               </button>
-              )}
-              {hasCompanyAccess(currentUser, 'uniquepainters') && (
               <button
                 onClick={() => setBrandFilter('uniquepainters')}
                 className={`px-3 py-1 text-xs font-black rounded-md transition-all shrink-0 ${brandFilter === 'uniquepainters'
@@ -370,8 +339,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
               >
                 UNIQUE PAINTERS
               </button>
-              )}
-              {hasCompanyAccess(currentUser, 'cleantech') && (
               <button
                 onClick={() => setBrandFilter('cleantech')}
                 className={`px-3 py-1 text-xs font-black rounded-md transition-all shrink-0 ${brandFilter === 'cleantech'
@@ -381,7 +348,6 @@ export const QuotationsList: React.FC<QuotationsListProps> = ({
               >
                 CLEANTECH
               </button>
-              )}
             </div>
           </div>
 

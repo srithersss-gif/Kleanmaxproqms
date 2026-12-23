@@ -8,10 +8,7 @@ from sqlalchemy import or_, and_
 from typing import List, Optional
 from datetime import date
 from backend.app.core.database import get_db
-from backend.app.core.security import (
-    get_current_user, get_optional_current_user, require_roles,
-    get_user_company_codes, is_super_admin_user, require_company_access
-)
+from backend.app.core.security import get_current_user, get_optional_current_user, require_roles
 from backend.app.models.all_models import (
     Quotation, Customer, Profile, CompanySetting, QuotationSection, QuotationItem, QuotationRevision
 )
@@ -57,7 +54,6 @@ def get_next_quotation_number_endpoint(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    require_company_access(current_user, company_code)
     company = db.query(CompanySetting).filter(CompanySetting.company_code == company_code).first()
     prefix = company.quotation_prefix if company and company.quotation_prefix else ("KM" if company_code == "kleanmax" else "KMP")
     if company_code == "kleanmax" and (not prefix or prefix == "KLM"):
@@ -142,13 +138,7 @@ def get_quotations(
         query = query.filter(Quotation.status == status)
 
     if company_code and company_code != 'all':
-        require_company_access(current_user, company_code)
         query = query.filter(Quotation.company_code == company_code)
-    elif not is_super_admin_user(current_user):
-        allowed_codes = get_user_company_codes(current_user)
-        if not allowed_codes:
-            return []
-        query = query.filter(Quotation.company_code.in_(allowed_codes))
 
     if customer_id:
         query = query.filter(Quotation.customer_id == customer_id)
@@ -177,7 +167,6 @@ def create_new_quotation(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    require_company_access(current_user, data.company_code)
     quotation = create_quotation(db, data, current_user)
     res = QuotationResponse.model_validate(quotation)
     res.prepared_by_name = quotation.prepared_by.full_name if quotation.prepared_by else None
@@ -193,7 +182,6 @@ def get_quotation(
     quotation = db.query(Quotation).filter(Quotation.id == id).first()
     if not quotation:
         raise HTTPException(status_code=404, detail="Quotation not found")
-    require_company_access(current_user, quotation.company_code)
 
     res = QuotationResponse.model_validate(quotation)
     res.prepared_by_name = quotation.prepared_by.full_name if quotation.prepared_by else None
@@ -208,24 +196,10 @@ def update_existing_quotation(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    existing = db.query(Quotation).filter(Quotation.id == id).first()
-    if not existing:
-        raise HTTPException(status_code=404, detail="Quotation not found")
-    require_company_access(current_user, existing.company_code)
-    if getattr(data, "company_code", None):
-        require_company_access(current_user, data.company_code)
     quotation = update_quotation(db, id, data, current_user)
     res = QuotationResponse.model_validate(quotation)
     res.prepared_by_name = quotation.prepared_by.full_name if quotation.prepared_by else None
     return res
-
-
-def _require_quotation_access(db: Session, quotation_id: str, current_user: Profile) -> Quotation:
-    q = db.query(Quotation).filter(Quotation.id == quotation_id).first()
-    if not q:
-        raise HTTPException(status_code=404, detail="Quotation not found")
-    require_company_access(current_user, q.company_code)
-    return q
 
 
 @router.post("/{id}/submit", response_model=QuotationResponse)
@@ -234,7 +208,6 @@ def submit_quotation_for_approval(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    _require_quotation_access(db, id, current_user)
     quotation = transition_status(db, id, "submit", current_user)
     res = QuotationResponse.model_validate(quotation)
     return res
@@ -246,7 +219,6 @@ def approve_quotation(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    _require_quotation_access(db, id, current_user)
     quotation = transition_status(db, id, "approve", current_user)
     res = QuotationResponse.model_validate(quotation)
     return res
@@ -258,7 +230,6 @@ def reject_quotation(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    _require_quotation_access(db, id, current_user)
     quotation = transition_status(db, id, "reject", current_user)
     res = QuotationResponse.model_validate(quotation)
     return res
@@ -270,7 +241,6 @@ def issue_quotation(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    _require_quotation_access(db, id, current_user)
     quotation = transition_status(db, id, "issue", current_user)
     res = QuotationResponse.model_validate(quotation)
     return res
@@ -282,7 +252,6 @@ def cancel_quotation(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    _require_quotation_access(db, id, current_user)
     quotation = transition_status(db, id, "cancel", current_user)
     res = QuotationResponse.model_validate(quotation)
     return res
@@ -295,7 +264,6 @@ def revise_quotation(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
-    _require_quotation_access(db, id, current_user)
     new_rev = create_revision(db, id, req, current_user)
     res = QuotationResponse.model_validate(new_rev)
     return res
@@ -424,7 +392,9 @@ def delete_quotation_endpoint(
     current_user: Profile = Depends(get_current_user)
 ):
     """Archive a quotation safely without dropping any records from the database."""
-    quotation = _require_quotation_access(db, id, current_user)
+    quotation = db.query(Quotation).filter(Quotation.id == id).first()
+    if not quotation:
+        raise HTTPException(status_code=404, detail="Quotation not found")
 
     quotation.is_archived = True
     quotation.status = "archived"
@@ -450,7 +420,9 @@ def unarchive_quotation_endpoint(
     current_user: Profile = Depends(get_current_user)
 ):
     """Restore an archived quotation to active status."""
-    quotation = _require_quotation_access(db, id, current_user)
+    quotation = db.query(Quotation).filter(Quotation.id == id).first()
+    if not quotation:
+        raise HTTPException(status_code=404, detail="Quotation not found")
 
     quotation.is_archived = False
     quotation.status = "draft"
